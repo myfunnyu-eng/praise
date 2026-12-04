@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>칭찬오름밭 데이터 관리</title>
+<style>
+  body { margin: 0; background: #fdfbf7; color: #5c4b41; font-family: 'Pretendard', 'Malgun Gothic', sans-serif; line-height: 1.6; word-break: keep-all; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  section { background: #fff; border: 2px solid #fbe5db; border-radius: 18px; padding: 18px; margin-top: 16px; }
+  button, .file { display: inline-block; border: 0; border-radius: 12px; background: #ff9a76; color: #fff; font: inherit; font-weight: 700; padding: 11px 18px; cursor: pointer; }
+  button.sub { background: #a3958c; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=file] { font: inherit; max-width: 100%; }
+  input[type=password] { font: inherit; padding: 10px 12px; border: 2px solid #fbe5db; border-radius: 12px; max-width: 200px; }
+  [hidden] { display: none !important; }
+  #message { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 700; }
+  .error { color: #c0392b; }
+  .muted { color: #8a7a70; font-size: .92rem; }
+</style>
+<script src="firebase-config.js"></script>
+<script src="firebase-adapter.js"></script>
+</head>
+<body>
+<main>
+  <h1>🗂️ 칭찬오름밭 데이터 관리</h1>
+  <div class="muted"><span id="account"></span></div>
+  <section id="lock" hidden>
+    <h2>🔒 관리자 비밀번호</h2>
+    <form id="unlock"><input type="password" id="pwd" autocomplete="off" aria-label="관리자 비밀번호"> <button>확인</button></form>
+    <div id="lock-message" class="error" role="status"></div>
+  </section>
+  <div id="panel" hidden>
+  <section>
+    <h2>지금 저장된 데이터</h2>
+    <div id="status">확인하고 있습니다…</div>
+    <div id="message" role="status" aria-live="polite"></div>
+  </section>
+  <section>
+    <h2>백업 파일 내려받기</h2>
+    <p class="muted">일주일에 한 번쯤 받아 두세요. 파일에는 학생 이름과 관리자 비밀번호가 들어 있으니 선생님만 볼 수 있는 곳에 보관해 주세요.</p>
+    <button id="backup" disabled>백업 파일 내려받기</button>
+  </section>
+  <section>
+    <h2>가져오기 · 복원</h2>
+    <p class="muted">구글 시트에서 내보낸 파일이나 백업 파일을 고르면, 저장된 데이터 <b>전체</b>가 파일 내용으로 바뀝니다. 기존 데이터가 있으면 바꾸기 전에 자동으로 백업 파일을 내려받습니다.</p>
+    <input type="file" id="file" accept=".json,application/json" disabled>
+  </section>
+  <section id="fresh" hidden>
+    <h2>기록 없이 새로 시작</h2>
+    <p class="muted">예시 명단 20명으로 시작합니다. 기존 기록을 옮길 분은 누르지 말고 위에서 파일을 가져오세요.</p>
+    <button id="start" class="sub">예시 명단으로 새로 시작</button>
+  </section>
+  </div>
+  <section>
+    <button class="sub" onclick="location.href='./'">수업 화면으로</button>
+    <button class="sub" id="logout" disabled>로그아웃</button>
+  </section>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let current = null, busy = false, unlocked = false;
+
+  function say(text, isError) { $('message').textContent = text; $('message').className = isError ? 'error' : ''; }
+  function recordCount(data) { return data.students.reduce((n, s) => n + (s.missionHistory || []).length, 0); }
+  function names(list) { return list.slice(0, 5).join(', ') + (list.length > 5 ? ' …' : ''); }
+
+  async function refresh() {
+    try {
+      current = await PraiseDB.exportAll();
+      // 공용 기기에서 학생이 열어도 보거나 바꾸지 못하도록 비밀번호를 확인
+      const locked = !unlocked && current.students.length > 0;
+      $('lock').hidden = !locked;
+      $('panel').hidden = locked;
+      if (!locked) unlocked = true; // 비어 있는 상태에서 가져온 직후에는 다시 잠그지 않음
+      $('status').textContent = current.students.length
+        ? `학생 ${current.students.length}명 (${names(current.students.map(s => s.name))}) · 칭찬 기록 ${recordCount(current)}건`
+        : '아직 저장된 데이터가 없습니다.';
+      $('backup').disabled = !current.students.length;
+      $('fresh').hidden = !!current.students.length;
+      $('file').disabled = false;
+    } catch (e) {
+      current = null;
+      $('lock').hidden = true;
+      $('panel').hidden = false;
+      $('status').textContent = '저장된 데이터를 읽지 못했습니다: ' + e.message;
+      $('backup').disabled = true;
+      $('fresh').hidden = true;
+      $('file').disabled = false;
+    }
+  }
+
+  function download(data, label) {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    a.download = `칭찬오름밭_${label}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  async function run(task) {
+    if (busy) return;
+    busy = true;
+    try { await task(); } catch (e) { say('실패했습니다: ' + e.message, true); } finally { busy = false; }
+  }
+
+  async function apply(data) {
+    const info = PraiseDB.checkFile(data);
+    const when = info.exportedAt ? new Date(info.exportedAt).toLocaleString('ko-KR') : '알 수 없음';
+    const ok = confirm(`가져올 내용\n· 만든 시각: ${when}\n· 학생 ${info.students}명 (${names(info.names)})\n· 칭찬 기록 ${info.records}건\n\n저장된 데이터 전체를 이 내용으로 바꿀까요?\n수업 화면이 열려 있으면 가져온 뒤 새로고침해 주세요.`);
+    if (!ok) { say('가져오기를 취소했습니다.'); return; }
+    say('저장하고 있습니다…');
+    // 바꾸기 직전의 데이터를 다시 읽어 백업
+    let before = null;
+    try { before = await PraiseDB.exportAll(); } catch (e) {
+      if (!confirm('지금 저장된 데이터를 읽지 못해 자동 백업을 만들 수 없습니다. 그래도 파일 내용으로 바꿀까요?')) { say('가져오기를 취소했습니다.'); return; }
+    }
+    if (before && before.students.length) download(before, '바꾸기전백업');
+    const done = await PraiseDB.importAll(data);
+    await refresh();
+    say(`✅ 가져오기를 마쳤습니다. 학생 ${done.students}명, 칭찬 기록 ${done.records}건이 파일과 일치하는 것을 확인했습니다.`);
+  }
+
+  $('backup').onclick = () => run(async () => {
+    const data = await PraiseDB.exportAll();
+    download(data, '백업');
+    say(`✅ 백업 파일을 내려받았습니다. 학생 ${data.students.length}명, 칭찬 기록 ${recordCount(data)}건`);
+  });
+  $('file').onchange = () => run(async () => {
+    const file = $('file').files[0];
+    if (!file) return;
+    let data;
+    try { data = JSON.parse((await file.text()).replace(/^﻿/, '')); } catch (e) { throw new Error('파일을 읽을 수 없습니다. 내보내기로 만든 .json 파일을 골라 주세요.'); } finally { $('file').value = ''; }
+    await apply(data);
+  });
+  $('start').onclick = () => run(() => apply(PraiseDB.newClassFile()));
+  $('logout').onclick = () => PraiseDB.signOut();
+  $('unlock').onsubmit = event => {
+    event.preventDefault();
+    if (!current || $('pwd').value !== current.config.adminPassword) { $('lock-message').textContent = '비밀번호가 다릅니다.'; $('pwd').value = ''; return; }
+    unlocked = true; $('pwd').value = ''; $('lock-message').textContent = ''; $('lock').hidden = true; $('panel').hidden = false;
+  };
+
+  PraiseDB.ready.then(() => {
+    $('account').textContent = '로그인: ' + PraiseDB.userEmail;
+    $('logout').disabled = false;
+    refresh();
+  }, e => { $('panel').hidden = false; $('status').textContent = e.message; });
+})();
+</script>
+</body>
+</html>
