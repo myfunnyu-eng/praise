@@ -1,8 +1,8 @@
 window.FIREBASE_CONFIG = {
-  "apiKey": "AIzaSyAwRGL183D-KLxOXUG4XKEEh77iYJ7xEys",
-  "authDomain": "praise-class.firebaseapp.com",
-  "projectId": "praise-class",
-  "storageBucket": "praise-class.firebasestorage.app",
-  "messagingSenderId": "129861091224",
-  "appId": "1:129861091224:web:c59f5ea7dd7557bdc075ed"
+  "apiKey": "AIzaSyCHeLvtGAl4d3kPawGjHZPZcF_kOFuTx2k",
+  "authDomain": "praise-class2.firebaseapp.com",
+  "projectId": "praise-class2",
+  "storageBucket": "praise-class2.firebasestorage.app",
+  "messagingSenderId": "11147176102",
+  "appId": "1:11147176102:web:36b48eb38a3ebdf6feac67"
 };

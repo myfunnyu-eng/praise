@@ -1,6 +1,6 @@
 # 칭찬오름밭
 
-학급 칭찬 관리 웹앱입니다. 화면 파일은 GitHub Pages로 보여 주고, 데이터와 로그인은 Firebase(`praise-class`)를 사용합니다.
+학급 칭찬 관리 웹앱입니다. 화면 파일은 GitHub Pages로 보여 주고, 데이터와 로그인은 Firebase(`praise-class2`)를 사용합니다.
 
 ## 파일 구성
 | 파일 | 역할 |
