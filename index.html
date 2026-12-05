@@ -2521,8 +2521,8 @@
 
     function assignRole(stId, slotNo, role) {
       const st = students.find(s => s.id === stId); if (!st) return;
-      if (role && (slotNo === 1 ? st.assignedRole2 : st.assignedRole1) === role) {
-        alert('⚠️ ' + st.name + ' 학생은 이미 「' + role + '」 역할을 ' + (slotNo === 1 ? '희망' : '선택') + ' 칸에 가지고 있습니다.\n한 학생이 같은 역할을 중복해서 가질 수 없습니다.');
+      if (slotNo === 1 && role && st.assignedRole1 && st.assignedRole1 !== role) {
+        alert('⚠️ ' + st.name + ' 학생은 이미 「' + st.assignedRole1 + '」 역할이 있습니다.\n한 학생이 두 가지 이상의 역할을 가질 수 없습니다.\n먼저 선택 칸의 ✕로 비운 뒤 넣어 주세요.');
         return;
       }
       if (slotNo === 1) st.assignedRole1 = role || ''; else st.assignedRole2 = role || '';
@@ -2536,10 +2536,11 @@
       const wishers = students.filter(st => st.assignedRole2);
       if (!wishers.length) { alert('희망 칸에 역할이 있는 학생이 없습니다.'); return; }
       const count = {}; wishers.forEach(st => { count[st.assignedRole2] = (count[st.assignedRole2] || 0) + 1; });
-      const movable = wishers.filter(st => count[st.assignedRole2] === 1);
+      const blocked = wishers.filter(st => count[st.assignedRole2] === 1 && st.assignedRole1 && st.assignedRole1 !== st.assignedRole2);
+      const movable = wishers.filter(st => count[st.assignedRole2] === 1 && !blocked.includes(st));
       const tied = Object.keys(count).filter(r => count[r] > 1);
       if (!movable.length) { alert('희망이 겹치는 역할만 남아 있습니다.\n역할 카드의 🎲 버튼으로 먼저 정해 주세요.\n\n겹친 역할: ' + tied.join(', ')); return; }
-      const msg = '희망한 대로 ' + movable.length + '명의 역할을 확정합니다. (희망 칸 → 선택 칸으로 이동)' + (tied.length ? '\n\n희망이 겹치는 역할은 그대로 둡니다. 🎲 버튼으로 따로 정해 주세요.\n겹친 역할: ' + tied.join(', ') : '') + '\n\n계속할까요?';
+      const msg = '희망한 대로 ' + movable.length + '명의 역할을 확정합니다. (희망 칸 → 선택 칸으로 이동)' + (tied.length ? '\n\n희망이 겹치는 역할은 그대로 둡니다. 🎲 버튼으로 따로 정해 주세요.\n겹친 역할: ' + tied.join(', ') : '') + (blocked.length ? '\n\n이미 선택 칸에 다른 역할이 있는 학생은 건너뜁니다 (두 가지 이상의 역할 불가): ' + blocked.map(st => st.name).join(', ') : '') + '\n\n계속할까요?';
       if (!confirm(msg)) return;
       movable.forEach(st => { st.assignedRole1 = st.assignedRole2; st.assignedRole2 = ''; syncTodayMissionHistory(st); markAsUnsaved(st.id); });
       renderRoleAssignTab(); renderRoleCheckTab(); renderRoleRecommendTab();
@@ -2549,17 +2550,20 @@
     function openRoleDecide(idx) {
       const role = sortedRoles()[idx]; if (!role) return;
       const wishers = students.filter(st => st.assignedRole2 === role);
-      const picked = new Set(wishers.length === 1 ? [wishers[0].id] : []);
+      const picked = new Set(wishers.length === 1 && !(wishers[0].assignedRole1 && wishers[0].assignedRole1 !== role) ? [wishers[0].id] : []);
       const ov = document.createElement('div'); ov.className = 'pm-overlay';
       const draw = () => {
         ov.innerHTML = '<div class="pm-card"><h3>🎲 「' + escapeHtml(role) + '」 희망 ' + wishers.length + '명</h3><div class="dnd-sub">이긴(확정할) 학생을 눌러 고른 뒤 [최종 선택]을 누르세요. 고른 학생은 희망 칸의 역할이 <b>선택 칸으로 이동</b>하고, 고르지 않은 학생의 희망 칸은 <b>비워집니다</b>. 한 역할을 여러 명이 맡아도 됩니다.</div><div class="pm-list">' +
-          wishers.map(st => '<div class="pm-pick' + (picked.has(st.id) ? ' on' : '') + '" data-id="' + st.id + '">' + avatarHtml(st) + escapeHtml(st.name) + (st.assignedRole1 && st.assignedRole1 !== role ? '<small>현재 선택: ' + escapeHtml(st.assignedRole1) + ' → 바뀜</small>' : '') + '</div>').join('') +
+          wishers.map(st => '<div class="pm-pick' + (picked.has(st.id) ? ' on' : '') + (st.assignedRole1 && st.assignedRole1 !== role ? '" style="opacity:.5;' : '') + '" data-id="' + st.id + '">' + avatarHtml(st) + escapeHtml(st.name) + (st.assignedRole1 && st.assignedRole1 !== role ? '<small style="color:#b42318;">이미 「' + escapeHtml(st.assignedRole1) + '」 역할이 있어 선택할 수 없음</small>' : '') + '</div>').join('') +
           '</div><div class="pm-btns"><button type="button" data-x="cancel">닫기</button><button type="button" class="ok" data-x="ok">✔ 최종 선택 (' + picked.size + '명)</button></div></div>';
       };
       draw();
       ov.addEventListener('click', e => {
         const pick = e.target.closest('.pm-pick'), btn = e.target.closest('[data-x]');
-        if (pick) { const id = Number(pick.dataset.id); if (picked.has(id)) picked.delete(id); else picked.add(id); draw(); return; }
+        if (pick) {
+          const id = Number(pick.dataset.id), who = wishers.find(x => x.id === id);
+          if (who && who.assignedRole1 && who.assignedRole1 !== role) { alert('⚠️ ' + who.name + ' 학생은 이미 「' + who.assignedRole1 + '」 역할이 있습니다.\n한 학생이 두 가지 이상의 역할을 가질 수 없습니다.'); return; }
+          if (picked.has(id)) picked.delete(id); else picked.add(id); draw(); return; }
         if (btn && btn.dataset.x === 'cancel') { ov.remove(); return; }
         if (btn && btn.dataset.x === 'ok') {
           if (!picked.size) { alert('이긴 학생을 한 명 이상 골라 주세요.'); return; }
