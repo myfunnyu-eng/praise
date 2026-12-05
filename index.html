@@ -250,6 +250,11 @@
     .rh-role { border-top: 1px dashed #d7dde4; padding: 7px 0 2px; font-size: .92rem; line-height: 1.45; }
     .rh-role b { font-size: 1rem; } .rh-role .pct { float: right; font-weight: 900; color: #1d8f6a; }
     .rh-role small { color: var(--text-muted); font-weight: 700; display: block; }
+    .sh-table { border-collapse: collapse; font-size: .95rem; }
+    .sh-table th, .sh-table td { border: 1px solid #e3e8ee; padding: 6px 10px; white-space: nowrap; text-align: center; }
+    .sh-table thead th { position: sticky; top: 0; background: #fff1ea; z-index: 2; }
+    .sh-table tbody th { position: sticky; left: 0; background: #fff8f3; z-index: 1; text-align: left; }
+    .sh-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; max-height: 62vh; overflow: auto; }
     /* 하루 시간표 */
     .tl-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--border-color); border-radius: 12px; background: #fff; margin-bottom: 6px; flex-wrap: wrap; }
     .tl-row.now { border-color: #3fa77a; background: #effaf6; }
@@ -538,6 +543,7 @@
           <button class="btn-action" style="background-color: #4393c5;" onclick="loadSavedSeats()">📥 최근 저장 자리 불러오기</button>
           <button class="btn-action" style="background-color: #ff9a76;" onclick="shuffleSeats()">🎲 빈자리에 뽑기</button>
           <button class="btn-action" style="background-color: #8bcfa3;" onclick="saveSeatLayout()">💾 자리 저장</button>
+          <button class="btn-action" style="background-color: #8b7bd8;" onclick="openSeatHistory()">📜 짝 기록</button>
           <button class="btn-action" style="background-color: #c46d4e;" onclick="printSeatMap()">🖨️ 인쇄</button>
         </div>
       </div>
@@ -1598,6 +1604,7 @@
         if (!config.morningMissions) config.morningMissions = {};
         if (!config.seatLayout) config.seatLayout = { cols: 6, rows: 5, map: {} };
         if (!config.seatLayout.map) config.seatLayout.map = {};
+        if (!Array.isArray(config.seatHistory)) config.seatHistory = [];
         if (!config.themeBgColor) config.themeBgColor = '#fdfbf7';
         if (!config.themeBgImage) config.themeBgImage = '';
         if (config.onePassSeatSync === undefined) config.onePassSeatSync = true;
@@ -2042,11 +2049,67 @@
       renderSeatGridUI(cols, rows); renderSeatNotice();
     }
 
+    // 자리를 저장할 때마다 그 배치를 기록으로 남김 (바뀐 경우만). 처음이면 그 전에 저장돼 있던 자리도 '이전 자리'로 남김
+    function recordSeatHistory(prev, next) {
+      if (!Array.isArray(config.seatHistory)) config.seatHistory = [];
+      const H = config.seatHistory, key = m => JSON.stringify(Object.keys(m || {}).sort((a, b) => a - b).map(k => [k, m[k]]));
+      if (!H.length && prev && prev.map && Object.keys(prev.map).length && key(prev.map) !== key(next.map)) H.push({ id: Date.now() - 1, date: '', cols: prev.cols || 6, rows: prev.rows || 5, map: JSON.parse(JSON.stringify(prev.map)) });
+      if (H.length && key(H[H.length - 1].map) === key(next.map)) return;
+      H.push({ id: Date.now(), date: getLocalTodayStr(), cols: next.cols, rows: next.rows, map: JSON.parse(JSON.stringify(next.map)) });
+      if (H.length > 80) H.splice(0, H.length - 80);
+    }
+    // 같은 줄에서 2칸씩 묶은 자리가 짝 (왼쪽부터 1-2, 3-4 ...). 'side' 방식은 좌우 옆자리 모두
+    function seatPartners(snap, name, mode) {
+      const cols = snap.cols || 6, map = snap.map || {};
+      const idx = Object.keys(map).find(k => map[k] === name); if (idx === undefined) return null;
+      const i = Number(idx), row = Math.floor(i / cols), col = i % cols, at = c => (c >= 0 && c < cols ? map[row * cols + c] : undefined);
+      const mates = mode === 'side' ? [at(col - 1), at(col + 1)] : [at(col % 2 === 0 ? col + 1 : col - 1)];
+      return mates.filter(Boolean);
+    }
+    function openSeatHistory() {
+      const H = (config.seatHistory || []).slice();
+      const cur = config.seatLayout && config.seatLayout.map && Object.keys(config.seatLayout.map).length ? config.seatLayout : null;
+      const keyOf = m => JSON.stringify(Object.keys(m || {}).sort((a, b) => a - b).map(k => [k, m[k]]));
+      if (cur && (!H.length || keyOf(H[H.length - 1].map) !== keyOf(cur.map))) H.push({ id: 1e15, date: '', label: '현재', cols: cur.cols || 6, rows: cur.rows || 5, map: cur.map });
+      const ov = document.createElement('div'); ov.className = 'pm-overlay';
+      let mode = 'pair', view = 'table';
+      const label = (h, n, all) => {
+        if (h.label) return h.label;
+        if (!h.date) return '이전 자리';
+        const same = all.filter(x => x.date === h.date), pos = same.indexOf(h) + 1;
+        return Number(h.date.slice(5, 7)) + '/' + Number(h.date.slice(8, 10)) + (same.length > 1 ? ' (' + pos + ')' : '');
+      };
+      const draw = () => {
+        const snaps = H.slice().reverse();
+        let body;
+        if (!H.length) body = '<div class="dnd-sub" style="padding:14px;">아직 기록이 없습니다. 자리를 정한 뒤 <b>💾 자리 저장</b>을 누르면 그때의 짝이 기록으로 남습니다.</div>';
+        else if (view === 'table') {
+          body = '<div style="overflow:auto; max-height:62vh;"><table class="sh-table"><thead><tr><th>학생</th>' + snaps.map((h, i) => '<th>' + escapeHtml(label(h, i, H)) + '</th>').join('') + '</tr></thead><tbody>' +
+            students.map(st => '<tr><th>' + escapeHtml(st.name) + '</th>' + snaps.map(h => { const p = seatPartners(h, st.name, mode); return '<td>' + (p === null ? '<span style="opacity:.35">자리 없음</span>' : (p.length ? escapeHtml(p.join(', ')) : '<span style="opacity:.45">짝 없음</span>')) + '</td>'; }).join('') + '</tr>').join('') + '</tbody></table></div>';
+        } else {
+          body = '<div class="sh-sum">' + students.map(st => {
+            const cnt = {}; H.forEach(h => (seatPartners(h, st.name, mode) || []).forEach(n => { cnt[n] = (cnt[n] || 0) + 1; }));
+            const mates = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b, 'ko')), never = students.filter(o => o.id !== st.id && !cnt[o.name]).map(o => o.name);
+            return '<div class="rh-card"><div class="rh-head"><span>' + avatarHtml(st) + escapeHtml(st.name) + '</span></div><div class="rh-role"><b>함께 앉은 친구</b><small>' + (mates.length ? mates.map(n => escapeHtml(n) + ' ×' + cnt[n]).join(' · ') : '기록 없음') + '</small></div><div class="rh-role"><b>아직 짝이 안 된 친구</b><small>' + (never.length ? never.map(escapeHtml).join(', ') : '없음') + '</small></div></div>';
+          }).join('') + '</div>';
+        }
+        ov.innerHTML = '<div class="pm-card" style="width:min(1100px,100%);"><h3>📜 짝 기록 <span class="dnd-sub">(자리를 💾 저장한 시점마다 남습니다)</span></h3>' +
+          '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">' +
+          '<button type="button" class="rb-clear-sel" data-v="table" style="' + (view === 'table' ? 'background:#ffe8b3;' : '') + '">시기별 표</button><button type="button" class="rb-clear-sel" data-v="sum" style="' + (view === 'sum' ? 'background:#ffe8b3;' : '') + '">학생별 요약</button>' +
+          '<select data-m style="padding:6px; border-radius:10px; border:2px solid var(--border-color); font-weight:800;"><option value="pair"' + (mode === 'pair' ? ' selected' : '') + '>짝 = 2칸씩 묶은 옆자리</option><option value="side"' + (mode === 'side' ? ' selected' : '') + '>짝 = 좌우 옆자리 모두</option></select></div>' +
+          body + '<div class="pm-btns"><button type="button" data-x="close">닫기</button></div></div>';
+      };
+      draw();
+      ov.addEventListener('click', e => { const v = e.target.closest('[data-v]'); if (v) { view = v.dataset.v; draw(); return; } if (e.target.closest('[data-x]') || e.target === ov) ov.remove(); });
+      ov.addEventListener('change', e => { if (e.target.matches('[data-m]')) { mode = e.target.value; draw(); } });
+      document.body.appendChild(ov);
+    }
     function saveSeatLayout() {
       if (!canSaveData()) return; // 저장할 수 없을 때 '완료' 안내가 뜨지 않게 함
       const size = seatGridSize || seatInputSize();
       const missing = unseatedNames(currentSeatMap);
       if (missing.length && !confirm(missing.join(', ') + ' 학생이 자리에 없습니다. 그래도 저장할까요?')) return;
+      recordSeatHistory(config.seatLayout, { cols: size.cols, rows: size.rows, map: currentSeatMap });
       config.seatLayout = { cols: size.cols, rows: size.rows, map: JSON.parse(JSON.stringify(currentSeatMap)) };
       markAsUnsaved(-999);
       flushSaves().then(ok => showToast(ok ? '✅ 자리 배치를 저장했습니다. 원패스·칭찬 화면에도 반영됩니다.' : '⚠️ 아직 저장 못 함 · 자동으로 다시 시도합니다', ok ? '' : 'warn'));

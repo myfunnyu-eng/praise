@@ -57,6 +57,7 @@
       redCardReasonList: c.redCardReasonList || [],
       activeMenus: c.activeMenus || {},
       seatLayout: c.seatLayout || { cols: 6, rows: 5, map: {} },
+      seatHistory: Array.isArray(c.seatHistory) ? c.seatHistory : [],
       themeBgColor: String(c.themeBgColor || '#f1f5f9'),
       themeBgImage: String(c.themeBgImage || ''),
       onePassSeatSync: c.onePassSeatSync === undefined ? true : String(c.onePassSeatSync) === 'true'
