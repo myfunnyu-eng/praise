@@ -2521,6 +2521,10 @@
 
     function assignRole(stId, slotNo, role) {
       const st = students.find(s => s.id === stId); if (!st) return;
+      if (role && (slotNo === 1 ? st.assignedRole2 : st.assignedRole1) === role) {
+        alert('⚠️ ' + st.name + ' 학생은 이미 「' + role + '」 역할을 ' + (slotNo === 1 ? '희망' : '선택') + ' 칸에 가지고 있습니다.\n한 학생이 같은 역할을 중복해서 가질 수 없습니다.');
+        return;
+      }
       if (slotNo === 1) st.assignedRole1 = role || ''; else st.assignedRole2 = role || '';
       syncTodayMissionHistory(st); markAsUnsaved(st.id);
       renderRoleAssignTab(); renderRoleCheckTab(); renderRoleRecommendTab();
