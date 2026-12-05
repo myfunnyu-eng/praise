@@ -208,6 +208,48 @@
     .rb-selbar:empty { display: none; }
     .rb-selbar { background: #fffaf0; border: 2px solid #ffe8b3; border-radius: 14px; padding: 8px 14px; margin-bottom: 8px; font-weight: 700; color: #8a6a10; }
     .rb-clear-sel { margin-left: 8px; border: 2px solid #ffe8b3; background: #fff; border-radius: 10px; padding: 3px 10px; font-weight: 800; cursor: pointer; }
+    /* 학생 사진 / 기본 그림 */
+    .av { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px; background: #ffe9de; border: 2px solid #fbd9c9; font-size: .9em; line-height: 1; flex-shrink: 0; overflow: hidden; }
+    .rb-card .av { width: 2.1em; height: 2.1em; font-size: 1.05rem; }
+    .ra-name .av { width: 1.6em; height: 1.6em; }
+    /* 사유 보드: 학생 카드를 크게 + 부여 버튼 줄 */
+    .rb-card { min-height: 128px !important; padding: 10px 12px !important; gap: 6px !important; border-radius: 18px !important; }
+    .rb-name { font-size: 1.55rem !important; display: flex; align-items: center; }
+    .rb-count { font-size: 1.3rem !important; }
+    .rb-reasons { font-size: .9rem !important; max-height: 3.9em !important; }
+    .rb-sel { font-size: .85rem !important; }
+    .rb-minus { padding: 4px 12px !important; font-size: .9rem !important; }
+    .rb-selbar { display: flex !important; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 70px; z-index: 30; box-shadow: 0 4px 12px rgba(0,0,0,.06); }
+    .rb-selbar .rb-apply { border: 0; border-radius: 12px; padding: 9px 18px; font-weight: 900; font-size: 1.05rem; color: #fff; cursor: pointer; }
+    .rb-selbar .rb-apply.angel { background: #3fa77a; } .rb-selbar .rb-apply.red { background: #e5484d; }
+    .rb-selbar .rb-apply:disabled { opacity: .35; cursor: default; }
+    .rb-selbar .rb-reason-tag { background: #fff; border: 2px solid #ffe8b3; border-radius: 999px; padding: 2px 12px; font-weight: 900; color: #5c4b41; }
+    /* 입력·결정 창 */
+    .pm-overlay { position: fixed; inset: 0; background: rgba(40,30,25,.55); display: flex; align-items: center; justify-content: center; z-index: 12000; padding: 16px; }
+    .pm-card { background: #fff; border-radius: 24px; padding: 22px; width: min(560px, 100%); max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+    .pm-card h3 { margin: 0 0 10px; font-size: 1.35rem; }
+    .pm-card input[type=text] { width: 100%; padding: 12px 14px; font-size: 1.15rem; border: 2px solid var(--border-color); border-radius: 12px; box-sizing: border-box; }
+    .pm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+    .pm-btns button { border: 0; border-radius: 12px; padding: 10px 20px; font-weight: 900; font-size: 1rem; cursor: pointer; background: #e5e7eb; color: #4b5563; }
+    .pm-btns button.ok { background: var(--primary); color: #fff; }
+    .pm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .pm-pick { border: 3px solid var(--border-color); border-radius: 16px; padding: 10px; text-align: center; font-weight: 900; font-size: 1.15rem; cursor: pointer; user-select: none; background: #fff; }
+    .pm-pick small { display: block; font-size: .72rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+    .pm-pick.on { border-color: #3fa77a; background: #effaf6; box-shadow: 0 0 0 3px rgba(63,167,122,.25); }
+    .dnd-chip .ra-wish-btn { border: 0; border-radius: 999px; background: #f59e0b; color: #fff; font-weight: 900; font-size: .78rem; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+    .dnd-chip .ra-wish-txt { font-size: .75rem; color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+    .photo-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--border-color); border-radius: 12px; background: #fff; font-weight: 800; }
+    .photo-row .av { width: 2.4em; height: 2.4em; margin: 0; }
+    .photo-row button { border: 0; border-radius: 8px; padding: 5px 10px; font-weight: 800; cursor: pointer; background: #e5f3fe; color: #1d6fb8; }
+    #photo-manager { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+    /* 하루 시간표 */
+    .tl-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--border-color); border-radius: 12px; background: #fff; margin-bottom: 6px; flex-wrap: wrap; }
+    .tl-row.now { border-color: #3fa77a; background: #effaf6; }
+    .tl-row.off { opacity: .6; }
+    .tl-row input[type=time] { font-size: 1.1rem; padding: 6px 8px; border: 2px solid var(--border-color); border-radius: 10px; }
+    .tl-row input[type=text] { flex: 1 1 160px; min-width: 0; font-size: 1.05rem; padding: 7px 10px; border: 2px solid var(--border-color); border-radius: 10px; }
+    .tl-row input[type=checkbox] { width: 22px; height: 22px; cursor: pointer; }
+    .tl-now-tag { font-size: .78rem; font-weight: 900; color: #fff; background: #3fa77a; border-radius: 999px; padding: 2px 9px; }
     details.global-history-box { margin-top: 14px; padding: 14px 20px; }
     @media (max-width: 900px) { .dnd-layout { grid-template-columns: 120px minmax(0, 1fr); } .dnd-chip { font-size: .85rem; padding: 7px 8px; } .rb-name { font-size: 1rem; } }
 
@@ -529,7 +571,7 @@
       <div class="sub-nav"><button id="subnav-check" class="active" onclick="switchRoleSubTab('check')">📅 일별 수행 체크</button><button id="subnav-recommend" onclick="switchRoleSubTab('recommend')">👏 친구 칭찬 추천</button><button id="subnav-assign" onclick="switchRoleSubTab('assign')">🎲 1인1역 배정</button></div>
       <div id="role-sub-check"><div class="section-header"><div class="section-title">📅 1인 1역 주간 수행 (1회당 🏆1개)</div></div><div id="role-check-student-grid" class="student-grid-5cols"></div></div>
       <div id="role-sub-recommend" style="display: none;"><div class="section-header"><div class="section-title">👏 친구 칭찬 추천 (다중 선택 가능)</div><button class="btn-action" style="background-color: #c46d4e;" onclick="applyBatchRecommendPraise()">✨ 선택한 학생 한꺼번에 칭찬주기 (+1)</button></div><div id="role-recommend-student-grid" class="student-grid-5cols"></div></div>
-      <div id="role-sub-assign" style="display: none;"><div class="section-header compact"><div class="section-title">🎲 1인 1역 역할 배정</div><div class="dnd-hint">왼쪽 역할을 끌어다 1차·2차 칸에 놓으세요 · <b>✔</b> 누른 역할이 최종 역할(원패스 창에 표시)</div><button class="btn-action" style="background-color: #8bcfa3;" onclick="printRoleList()"><i class="fa-solid fa-print"></i> 1인 1역 명단 인쇄</button></div>
+      <div id="role-sub-assign" style="display: none;"><div class="section-header compact"><div class="section-title">🎲 1인 1역 역할 배정</div><div class="dnd-hint">왼쪽 역할을 끌어다 <b>희망</b> 칸에 놓으세요 · 같은 역할을 희망한 학생이 2명 이상이면 역할 카드의 <b>🎲 버튼</b>으로 가위바위보 결과를 고르면 <b>선택</b> 칸(최종 역할, 원패스 창에 표시)에 들어갑니다</div><button class="btn-action" style="background-color: #8bcfa3;" onclick="printRoleList()"><i class="fa-solid fa-print"></i> 1인 1역 명단 인쇄</button></div>
         <div class="dnd-layout"><aside id="role-palette" class="dnd-palette"></aside><div id="role-assign-student-grid" class="ra-grid"></div></div></div>
     </div>
 
@@ -537,14 +579,14 @@
     <div id="tab-auto2" class="tab-content"><div class="section-header"><div class="section-title">❤ <span id="title-auto2">자율 미션 2</span> (1회당 🏆1개)</div></div><div id="auto2-student-grid" class="student-grid-5cols"></div></div>
 
     <div id="tab-angel" class="tab-content">
-      <div class="section-header compact"><div class="section-title">😇 천사 칭찬 <span class="dnd-sub">(🏆 +1)</span></div><div class="dnd-hint">왼쪽 사유를 학생 칸에 끌어다 놓으면 바로 기록 · 학생을 눌러 여러 명 선택 가능 · 끌기 어려우면 사유를 한 번 누르고 학생을 누르세요</div></div>
+      <div class="section-header compact"><div class="section-title">😇 천사 칭찬 <span class="dnd-sub">(🏆 +1)</span></div><div class="dnd-hint">학생을 눌러 여러 명 선택 → 왼쪽 사유 선택 → <b>칭찬 부여</b> 버튼 (사유를 학생 카드에 끌어다 놓아도 기록됩니다) · 사유가 없으면 <b>✏️ 직접 입력</b></div></div>
       <div id="angel-selbar" class="rb-selbar"></div>
       <div class="dnd-layout"><aside id="angel-palette" class="dnd-palette"></aside><div id="angel-student-grid" class="reason-grid"></div></div>
       <details class="global-history-box"><summary style="font-size: 1.05rem; font-weight: 800; color: #3fa77a; cursor:pointer;"><i class="fa-solid fa-list"></i> 😇 천사 칭찬 전체 누적 기록 (눌러서 펼치기)</summary><div style="display:flex; justify-content:flex-end; margin:10px 0;"><select id="angel-filter-select" onchange="renderGlobalAngelHistory()" style="padding: 10px; border-radius: 12px; border: 1px solid #fbe5db; font-weight: bold; font-size:1rem;"><option value="">전체 학생 보기</option></select></div><div id="angel-global-history" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;"></div></details>
     </div>
 
     <div id="tab-redcard" class="tab-content">
-      <div class="section-header compact"><div class="section-title" style="color:#e5484d;">🚨 레드카드 <span class="dnd-sub">(🏆 -1)</span></div><div class="dnd-hint">왼쪽 사유를 학생 칸에 끌어다 놓으면 바로 기록 · 학생을 눌러 여러 명 선택 가능 · 끌기 어려우면 사유를 한 번 누르고 학생을 누르세요</div></div>
+      <div class="section-header compact"><div class="section-title" style="color:#e5484d;">🚨 레드카드 <span class="dnd-sub">(🏆 -1)</span></div><div class="dnd-hint">학생을 눌러 여러 명 선택 → 왼쪽 사유 선택 → <b>카드 부여</b> 버튼 (사유를 학생 카드에 끌어다 놓아도 기록됩니다) · 사유가 없으면 <b>✏️ 직접 입력</b></div></div>
       <div id="red-selbar" class="rb-selbar"></div>
       <div class="dnd-layout"><aside id="red-palette" class="dnd-palette"></aside><div id="redcard-student-grid" class="reason-grid"></div></div>
       <details class="global-history-box"><summary style="font-size: 1.05rem; font-weight: 800; color: #e5484d; cursor:pointer;"><i class="fa-solid fa-list"></i> 🚨 레드카드 전체 누적 기록 (눌러서 펼치기)</summary><div style="display:flex; justify-content:flex-end; margin:10px 0;"><select id="redcard-filter-select" onchange="renderGlobalRedCardHistory()" style="padding: 10px; border-radius: 12px; border: 1px solid #fbe5db; font-weight: bold; font-size:1rem;"><option value="">전체 학생 보기</option></select></div><div id="redcard-global-history" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;"></div></details>
@@ -566,6 +608,7 @@
         <button type="button" class="tm-tab" data-act="mode" data-arg="cy" data-mode="cy">🔁 포모도로·활동 순환</button>
         <button type="button" class="tm-tab" data-act="mode" data-arg="gr" data-mode="gr">👥 모둠 타이머</button>
         <button type="button" class="tm-tab" data-act="mode" data-arg="al" data-mode="al">⏰ 시각 알람</button>
+        <button type="button" class="tm-tab" data-act="mode" data-arg="tl" data-mode="tl">🗓️ 하루 시간표</button>
       </div>
 
       <section class="tm-panel on" data-panel="cd">
@@ -637,6 +680,25 @@
           <button type="button" class="tm-btn small" data-act="gr-all-set">모든 모둠에 적용</button>
         </div>
         <div id="tmGroups" class="tm-groups"></div>
+      </section>
+
+      <section class="tm-panel" data-panel="tl">
+        <div class="tm-display" data-tm="clock" style="font-size:clamp(2.6em, 10vw, 4.6em);">00:00:00</div>
+        <div class="tm-sub strong" data-tm="tlNow" style="text-align:center; font-weight:900; font-size:1.25rem; margin-bottom:8px;"></div>
+        <div class="tm-box">
+          <div class="tm-box-title"><span>하루 시간표 · 각 시간 앞의 체크박스를 켜면 그 시각에 알람이 울립니다</span></div>
+          <div id="tmTimeline" style="margin-top:8px;"></div>
+          <div class="tm-row" style="justify-content:flex-start; margin-top:6px;">
+            <button type="button" class="tm-btn primary" data-act="tl-add">+ 시간 추가</button>
+            <button type="button" class="tm-btn" data-act="tl-bulk-toggle">📋 한 번에 입력</button>
+            <label><input type="checkbox" id="tmTlWeekdays" data-chg="tl-week"> 주말(토·일)에는 울리지 않기</label>
+          </div>
+          <div id="tmTlBulk" style="display:none; margin-top:8px;">
+            <textarea id="tmTlBulkText" rows="8" style="width:100%; box-sizing:border-box; font-size:1rem; padding:8px; border:2px solid var(--border-color); border-radius:12px;" placeholder="한 줄에 하나씩: 시각 이름&#10;08:40 아침활동&#10;09:00 1교시&#10;09:40 쉬는 시간&#10;09:50 2교시&#10;12:10 점심시간"></textarea>
+            <div class="tm-row" style="justify-content:flex-end;"><button type="button" class="tm-btn primary" data-act="tl-bulk-apply">입력한 내용으로 시간표 바꾸기</button></div>
+          </div>
+        </div>
+        <div class="tm-note">⚠️ 알람은 이 칭찬오름밭 창이 <b>열려 있는 동안</b>에만 울립니다. 시간표는 모든 기기에서 같이 쓰이고, 요일 구분 없이 매일 같은 시간표입니다.</div>
       </section>
 
       <section class="tm-panel" data-panel="al">
@@ -781,6 +843,7 @@
         <div class="form-group"><label>🎁 보상 도달 목표 점수</label><input type="number" id="setting-reward-target" min="1" value="30"></div>
         <div class="form-group"><label>쿠폰 종류 (쉼표로 구분)</label><input type="text" id="setting-coupons" value="자리이동권, 숙제면제권, 자유시간"></div>
         <div class="form-group"><label>학생 명단 (이름:성별 엔터로 구분 - 예: 강민준:남)</label><textarea id="setting-students" rows="8"></textarea></div>
+        <div class="form-group"><label>📷 학생 사진 (사진을 넣으면 모든 메뉴의 이름 카드에 나옵니다 · 없으면 기본 그림) <span style="font-weight:600; color:var(--text-muted);">명단을 바꿨다면 먼저 아래 [설정 저장]을 누른 뒤 사진을 넣으세요.</span></label><div id="photo-manager"></div></div>
         <button class="btn-action" style="padding: 14px 24px; font-size: 1.05rem;" onclick="saveSettings()">설정 저장 및 동기화</button>
       </div>
     </div>
@@ -792,7 +855,7 @@
 
   <div class="print-area" id="print-role-area">
     <div class="print-title">우리 반 1인 1역 배정 표</div>
-    <table class="print-table"><thead><tr><th>번호</th><th>이름</th><th>1차 역할</th><th>2차 역할</th><th>확인 서명</th></tr></thead><tbody id="print-role-tbody"></tbody></table>
+    <table class="print-table"><thead><tr><th>번호</th><th>이름</th><th>선택(확정) 역할</th><th>희망 역할</th><th>확인 서명</th></tr></thead><tbody id="print-role-tbody"></tbody></table>
   </div>
 
   <div id="pwd-modal" class="modal-overlay"><div class="modal-card" style="text-align: center;"><div style="font-size: 1.5rem; font-weight: 800; color: #5c4b41;"><i class="fa-solid fa-lock" style="color: var(--primary);"></i> 관리자 비밀번호</div><div style="font-size: 0.95rem; color: var(--text-muted);">관리 전용 메뉴에 접근하려면 비밀번호를 입력하세요.</div><input type="password" id="pwd-modal-input" class="pwd-input" maxlength="10" placeholder="****" onkeyup="if(event.key==='Enter') verifyAdminPassword()"><div style="display: flex; gap: 10px; width: 100%;"><button class="btn-action" style="flex:1; background-color: #fbe5db; color: #5c4b41;" onclick="closePwdModal()">취소</button><button class="btn-action" style="flex:1;" onclick="verifyAdminPassword()">확인</button></div></div></div>
@@ -1106,8 +1169,8 @@
       desired['숙제'] = hwTitles;
       desired['아침활동'] = (st.morningDailyCheck && st.morningDailyCheck[todayKey]) ? [ (config.morningMissions && config.morningMissions[todayKey]) || '아침활동' ] : [];
       desired['잔반 ZERO'] = (st.zeroWasteDailyCheck && st.zeroWasteDailyCheck[todayKey]) ? ['잔반 없는 날 달성'] : [];
-      const finalRole = st.finalRole === 1 ? st.assignedRole1 : st.finalRole === 2 ? st.assignedRole2 : '';
-      desired['1인 1역'] = (st.roleDailyCheck && st.roleDailyCheck[todayKey]) ? [ finalRole || ((st.assignedRole1 || '미배정') + '/' + (st.assignedRole2 || '미배정')) ] : [];
+      const finalRole = st.assignedRole1 || '';
+      desired['1인 1역'] = (st.roleDailyCheck && st.roleDailyCheck[todayKey]) ? [ finalRole || '미배정' ] : [];
       desired['자율 미션 1'] = (st.auto1DailyCheck && st.auto1DailyCheck[todayKey]) ? [config.autoMission1Name] : [];
       desired['자율 미션 2'] = (st.auto2DailyCheck && st.auto2DailyCheck[todayKey]) ? [config.autoMission2Name] : [];
 
@@ -1487,6 +1550,15 @@
         if (st.assignedRole && !st.assignedRole1) { st.assignedRole1 = st.assignedRole; delete st.assignedRole; }
         if (!st.assignedRole1) st.assignedRole1 = ''; if (!st.assignedRole2) st.assignedRole2 = '';
         if (!st.finalRole) st.finalRole = 0;
+        if (!st.photo) st.photo = '';
+        // 예전 '1차/2차(✔ 최종)' 방식 → '선택(확정, 1번 칸) / 희망(2번 칸)' 방식으로 한 번만 옮김
+        if (st.roleModel !== 2) {
+          const r1 = st.assignedRole1, r2 = st.assignedRole2;
+          if (st.finalRole === 1) { st.assignedRole1 = r1; st.assignedRole2 = r2; }
+          else if (st.finalRole === 2) { st.assignedRole1 = r2; st.assignedRole2 = r1; }
+          else { st.assignedRole1 = ''; st.assignedRole2 = r1 || r2; }
+          st.finalRole = 0; st.roleModel = 2;
+        }
         if (!st.speechCount) st.speechCount = 0; if (!st.angelCount) st.angelCount = 0;
         if (!st.redCardCount) st.redCardCount = 0; if (!st.redCardReasons) st.redCardReasons = [];
         if (!st.angelReasons) st.angelReasons = []; if (!st.missionHistory) st.missionHistory = [];
@@ -1561,9 +1633,7 @@
        });
        
        const tvHomeworkBox = document.getElementById('guide-homework-container');
-       if (tvHomeworkBox) {
-           tvHomeworkBox.style.display = config.activeMenus['homework'] ? 'flex' : 'none';
-       }
+       if (tvHomeworkBox) tvHomeworkBox.style.display = 'flex'; // 숙제가 없어도 제목과 박스는 그대로 둠
     }
 
     function toggleMenuLock(menuKey, btnId, event) {
@@ -1608,17 +1678,29 @@
       const defaultMorning = config.morningMissions[todayKey] || '자율 활동';
       document.getElementById('guide-morning').value = defaultMorning;
       
-      const hwList = (config.homeworkList || []).map((h, i) => '<div class="guide-list-item">☑ ' + h + '</div>').join('');
-      document.getElementById('guide-homework-list').innerHTML = hwList || '<div class="guide-list-item" style="color:var(--accent-green); font-size:2.2rem; font-weight:900; text-align:center; margin-top:20px; border:none; line-height:1.5;">👍 숙제가 없습니다.<br>자유롭게 시간 보내세요!</div>';
-      
-      document.getElementById('guide-events').value = (config.activeMenus && config.activeMenus.guideEvents) ? config.activeMenus.guideEvents : '';
+      const hwOn = !!(config.activeMenus && config.activeMenus.homework);
+      const hwList = hwOn ? (config.homeworkList || []).filter(h => String(h).trim()).map(h => '<div class="guide-list-item">☑ ' + escapeHtml(h) + '</div>').join('') : '';
+      document.getElementById('guide-homework-list').innerHTML = hwList || '<div class="guide-list-item" style="color:var(--accent-green); font-size:2.4rem; font-weight:900; text-align:center; margin-top:20px; border:none; line-height:1.5;">숙제가 없음</div>';
+
+      // 한 주의 마지막 요일(금)에는 간식 안내 문구를 자동으로 맨 위에 보여 줌 (저장된 내용에는 섞지 않음)
+      const stored = (config.activeMenus && config.activeMenus.guideEvents) ? config.activeMenus.guideEvents : '';
+      const ev = document.getElementById('guide-events');
+      ev.value = snackGuideLine() ? snackGuideLine() + (stored ? '\n' + stored : '') : stored;
     }
+    const SNACK_PREFIX = '🍪 이번 주 1인 1역을 모두 수행한 학생은 간식받기!';
+    function snackGuideLine() {
+      if (getTodayKey() !== 'fri') return '';
+      const all = ['mon', 'tue', 'wed', 'thu', 'fri'];
+      const done = students.filter(st => st.roleDailyCheck && all.every(k => st.roleDailyCheck[k])).map(st => st.name);
+      return SNACK_PREFIX + (done.length ? ' (대상: ' + done.join(', ') + ')' : '');
+    }
+    function stripSnackLine(text) { return String(text || '').split('\n').filter(l => l.indexOf(SNACK_PREFIX) !== 0).join('\n'); }
 
     function saveGuide() {
       const todayKey = getTodayKey();
       config.morningMissions[todayKey] = document.getElementById('guide-morning').value;
       if(!config.activeMenus) config.activeMenus = {};
-      config.activeMenus.guideEvents = document.getElementById('guide-events').value;
+      config.activeMenus.guideEvents = stripSnackLine(document.getElementById('guide-events').value);
       // 아침활동 제목이 바뀌어도 오늘 기록과 어긋나지 않도록 동기화
       syncAllTodayMissionHistory();
       executeManualSave(true);
@@ -2010,7 +2092,7 @@
         card.innerHTML = `
           <div class="clickable-card" style="width:100%; display:flex; flex-direction:column; gap:4px; height:100%;">
             <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-              <span class="student-name" style="font-size:1.45rem; margin:0;">${st.name}</span>
+              <span class="student-name" style="font-size:1.45rem; margin:0;">${avatarHtml(st)}${st.name}</span>
               <div style="font-size:1.4rem; font-weight:900;">
                  <span style="color:var(--primary);" title="오늘 칭찬">${stats.today.praise}</span>
                  <span style="color:#cbd5e1; font-size:1.1rem; margin:0 4px;">/</span>
@@ -2185,7 +2267,7 @@
         if (!st.homeworkCheck) st.homeworkCheck = {}; const card = document.createElement('div'); card.className = 'student-card';
         let btnsHtml = ''; (config.homeworkList || []).forEach((hw, index) => { const isChecked = st.homeworkCheck[index]; btnsHtml += '<button class="day-btn hw-btn-large ' + (isChecked ? 'checked' : '') + '" onclick="toggleHomework(' + st.id + ', ' + index + ')">숙제 ' + (index + 1) + '</button>'; });
         const earnedPraise = (config.homeworkList || []).filter((hw, i) => st.homeworkCheck[i]).length;
-        card.innerHTML = '<div class="student-name">' + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left: 6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="gap: 8px; margin-top: 6px;">' + btnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left: 6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="gap: 8px; margin-top: 6px;">' + btnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2207,7 +2289,7 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.morningDailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.morningDailyCheck).filter(Boolean).length;
-        card.innerHTML = '<div class="student-name">' + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2236,7 +2318,7 @@
             if (i <= count) filledClass = (i === 1 || i === 3) ? 'filled-red' : 'filled-blue'; 
             boxesHtml += '<div class="box ' + filledClass + '"></div>'; 
         }
-        card.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:0 4px;"><div class="student-name">' + st.name + '</div><button class="btn-minus" onclick="decreaseSpeechCount(' + st.id + '); event.stopPropagation();" title="발표 1회 취소">-1</button></div><div class="progress-boxes" style="margin-top:6px;">' + boxesHtml + '</div>';
+        card.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:0 4px;"><div class="student-name">' + avatarHtml(st) + st.name + '</div><button class="btn-minus" onclick="decreaseSpeechCount(' + st.id + '); event.stopPropagation();" title="발표 1회 취소">-1</button></div><div class="progress-boxes" style="margin-top:6px;">' + boxesHtml + '</div>';
         return card;
     }
 
@@ -2277,7 +2359,7 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.zeroWasteDailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.zeroWasteDailyCheck).filter(Boolean).length;
-        card.innerHTML = '<div class="student-name">' + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2291,6 +2373,12 @@
     let dragState = null, armedDrag = null;
     const DROP_KIND = { role: 'role-slot', angel: 'angel-card', red: 'red-card' };
 
+    const AV_EMOJI = ['🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐸', '🐵', '🐥', '🦄', '🐙', '🐳', '🐢'];
+    function avatarHtml(st) {
+      if (st && st.photo) return '<img class="av" alt="" src="' + st.photo + '">';
+      const n = Math.abs(Number(String(st && st.id || 0).replace(/\D/g, '').slice(-6)) || 0);
+      return '<span class="av" aria-hidden="true">' + AV_EMOJI[n % AV_EMOJI.length] + '</span>';
+    }
     function sortKo(list) { return list.slice().sort((a, b) => String(a).localeCompare(String(b), 'ko')); }
     function sortedRoles() { return sortKo((config.rolesList || []).filter(Boolean)); }
     function reasonItems(board) {
@@ -2355,9 +2443,24 @@
       else toggleArm(d.board, d.idx);
     }
     function toggleArm(board, idx) {
-      if (armedDrag && armedDrag.board === board && armedDrag.idx === idx) armedDrag = null;
-      else { armedDrag = { board, idx }; showToast('「' + dragItem(board, idx).label + '」 선택됨 · 학생 칸을 누르세요 (이름표를 다시 누르면 해제)'); }
-      renderPalette(board);
+      if (armedDrag && armedDrag.board === board && armedDrag.idx === idx) { armedDrag = null; renderPalette(board); renderSelBar(board); return; }
+      const item = dragItem(board, idx);
+      if (item && item.custom) {
+        askReasonText(board, text => { armedDrag = { board, idx, text }; renderPalette(board); renderSelBar(board); });
+        return;
+      }
+      armedDrag = { board, idx };
+      renderPalette(board); renderSelBar(board);
+    }
+    // 사유를 직접 적는 창 (브라우저 기본 입력창 대신 화면 안의 창)
+    function askReasonText(board, done) {
+      const ov = document.createElement('div'); ov.className = 'pm-overlay';
+      ov.innerHTML = '<div class="pm-card"><h3>' + (board === 'angel' ? '😇 칭찬 사유 직접 입력' : '🚨 레드카드 사유 직접 입력') + '</h3><input type="text" maxlength="60" placeholder="사유를 적어 주세요" aria-label="사유"><div class="pm-btns"><button type="button" data-x="cancel">취소</button><button type="button" class="ok" data-x="ok">확인</button></div></div>';
+      const input = ov.querySelector('input');
+      const finish = ok => { const text = input.value.trim(); ov.remove(); if (ok && text) done(text); };
+      ov.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) finish(b.dataset.x === 'ok'); else if (e.target === ov) finish(false); });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) finish(true); if (e.key === 'Escape') finish(false); });
+      document.body.appendChild(ov); setTimeout(() => input.focus(), 30);
     }
     function armedFor(board) { return armedDrag && armedDrag.board === board ? armedDrag : null; }
     function dndApply(board, idx, target) {
@@ -2365,9 +2468,8 @@
       const stId = Number(target.dataset.stid);
       if (board === 'role') assignRole(stId, Number(target.dataset.slot), item.role);
       else {
-        let reason = item.reason;
-        if (item.custom) { reason = (prompt((board === 'angel' ? '😇 칭찬' : '🚨 레드카드') + ' 사유를 입력하세요') || '').trim(); if (!reason) return; }
-        applyReason(board, stId, reason);
+        if (item.custom) { askReasonText(board, text => applyReason(board, stId, text)); return; }
+        applyReason(board, stId, item.reason);
       }
     }
 
@@ -2379,12 +2481,13 @@
         const roles = sortedRoles();
         if (!roles.length) html += '<div class="dnd-empty">설정에서 역할을 추가하세요.</div>';
         roles.forEach((r, i) => {
-          const n = students.filter(st => st.assignedRole1 === r || st.assignedRole2 === r).length;
-          html += '<div class="dnd-chip role' + (armed && armed.idx === i ? ' armed' : '') + '" data-board="role" data-idx="' + i + '" data-label="' + escapeHtml(r) + '" onpointerdown="dndDown(event)"><span>' + escapeHtml(r) + '</span>' + (n ? '<span class="dnd-cnt">' + n + '</span>' : '') + '</div>';
+          const chosen = students.filter(st => st.assignedRole1 === r).length, wish = students.filter(st => st.assignedRole2 === r).length;
+          const wishHtml = wish >= 2 ? '<button type="button" class="ra-wish-btn" title="같은 역할을 희망한 학생들 중에서 결정" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation(); openRoleDecide(' + i + ')">🎲 희망 ' + wish + '명</button>' : (wish ? '<span class="ra-wish-txt">희망 ' + wish + '명</span>' : '');
+          html += '<div class="dnd-chip role' + (armed && armed.idx === i ? ' armed' : '') + '" style="flex-wrap:wrap;" data-board="role" data-idx="' + i + '" data-label="' + escapeHtml(r) + '" onpointerdown="dndDown(event)"><span>' + escapeHtml(r) + '</span>' + (chosen ? '<span class="dnd-cnt">✔ ' + chosen + '</span>' : '') + (wishHtml ? '<div style="width:100%;">' + wishHtml + '</div>' : '') + '</div>';
         });
       } else {
         reasonItems(board).forEach((it, i) => {
-          html += '<div class="dnd-chip ' + board + (it.custom ? ' custom' : '') + (armed && armed.idx === i ? ' armed' : '') + '" data-board="' + board + '" data-idx="' + i + '" data-label="' + escapeHtml(it.label) + '" onpointerdown="dndDown(event)"><span>' + escapeHtml(it.label) + '</span></div>';
+          html += '<div class="dnd-chip ' + board + (it.custom ? ' custom' : '') + (armed && armed.idx === i ? ' armed' : '') + '" data-board="' + board + '" data-idx="' + i + '" data-label="' + escapeHtml(it.label) + '" onpointerdown="dndDown(event)"><span>' + escapeHtml(it.custom && armed && armed.idx === i && armed.text ? '✏️ ' + armed.text : it.label) + '</span></div>';
         });
       }
       box.innerHTML = html;
@@ -2395,27 +2498,23 @@
       document.getElementById('role-sub-check').style.display = subName === 'check' ? 'block' : 'none'; document.getElementById('role-sub-recommend').style.display = subName === 'recommend' ? 'block' : 'none'; document.getElementById('role-sub-assign').style.display = subName === 'assign' ? 'block' : 'none';
     }
 
-    // 1인1역 배정: 왼쪽 역할 이름표를 끌어 1차/2차 칸에 놓기, ✔ = 최종 역할(원패스 창에 표시)
-    function finalRoleName(st) { return st.finalRole === 1 ? (st.assignedRole1 || '') : st.finalRole === 2 ? (st.assignedRole2 || '') : ''; }
-    function roleDisplay(st) {
-      const f = finalRoleName(st);
-      if (f) return f;
-      return (st.assignedRole1 || '미배정') + ' / ' + (st.assignedRole2 || '미배정');
-    }
+    // 1인1역 배정: 왼쪽 역할 이름표를 끌어 선택(확정)·희망 칸에 놓기. 선택 칸의 역할이 최종 역할(원패스 창에 표시)
+    function finalRoleName(st) { return st.assignedRole1 || ''; }
+    function roleDisplay(st) { return st.assignedRole1 || '미배정'; }
 
     function renderRoleAssignTab() {
       renderPalette('role');
       const grid = document.getElementById('role-assign-student-grid'); grid.innerHTML = '';
       const slot = (st, n) => {
-        const role = n === 1 ? st.assignedRole1 : st.assignedRole2, isFinal = role && st.finalRole === n;
+        const role = n === 1 ? st.assignedRole1 : st.assignedRole2, isFinal = !!role && n === 1;
         return '<div class="ra-slot' + (role ? ' filled' : '') + (isFinal ? ' final' : '') + '" data-drop="role-slot" data-stid="' + st.id + '" data-slot="' + n + '" onclick="roleSlotClick(' + st.id + ',' + n + ')">' +
-          '<span class="ra-label">' + n + '차</span><span class="ra-role' + (role ? '' : ' empty') + '">' + (role ? escapeHtml(role) : '여기에 놓기') + '</span>' +
-          (role ? '<button class="ra-final" title="최종 역할로 체크" onclick="toggleFinalRole(event,' + st.id + ',' + n + ')">✔</button><button class="ra-clear" title="비우기" onclick="clearRole(event,' + st.id + ',' + n + ')">✕</button>' : '') +
+          '<span class="ra-label">' + (n === 1 ? '선택' : '희망') + '</span><span class="ra-role' + (role ? '' : ' empty') + '">' + (role ? escapeHtml(role) : '여기에 놓기') + '</span>' +
+          (role ? '<button class="ra-clear" title="비우기" onclick="clearRole(event,' + st.id + ',' + n + ')">✕</button>' : '') +
           '</div>';
       };
       students.forEach(st => {
         const card = document.createElement('div'); card.className = 'ra-card';
-        card.innerHTML = '<div class="ra-name">' + escapeHtml(st.name) + (finalRoleName(st) ? ' <span class="ra-final-tag">✔ ' + escapeHtml(finalRoleName(st)) + '</span>' : '') + '</div>' + slot(st, 1) + slot(st, 2);
+        card.innerHTML = '<div class="ra-name">' + avatarHtml(st) + escapeHtml(st.name) + '</div>' + slot(st, 1) + slot(st, 2);
         grid.appendChild(card);
       });
     }
@@ -2423,12 +2522,39 @@
     function assignRole(stId, slotNo, role) {
       const st = students.find(s => s.id === stId); if (!st) return;
       if (slotNo === 1) st.assignedRole1 = role || ''; else st.assignedRole2 = role || '';
-      if (!role && st.finalRole === slotNo) st.finalRole = 0;
       syncTodayMissionHistory(st); markAsUnsaved(st.id);
-      renderRoleAssignTab(); renderRoleCheckTab();
+      renderRoleAssignTab(); renderRoleCheckTab(); renderRoleRecommendTab();
     }
     function roleSlotClick(stId, slotNo) { const a = armedFor('role'); if (a) assignRole(stId, slotNo, dragItem('role', a.idx).role); }
     function clearRole(e, stId, slotNo) { e.stopPropagation(); assignRole(stId, slotNo, ''); }
+    // 같은 역할을 희망한 학생들 중에서 가위바위보로 이긴 학생을 골라 '선택(확정)' 칸에 넣는 창
+    function openRoleDecide(idx) {
+      const role = sortedRoles()[idx]; if (!role) return;
+      const wishers = students.filter(st => st.assignedRole2 === role);
+      const picked = new Set(wishers.filter(st => st.assignedRole1 === role).map(st => st.id));
+      const ov = document.createElement('div'); ov.className = 'pm-overlay';
+      const draw = () => {
+        ov.innerHTML = '<div class="pm-card"><h3>🎲 「' + escapeHtml(role) + '」 희망 ' + wishers.length + '명</h3><div class="dnd-sub">가위바위보에서 이긴 학생을 눌러 고른 뒤 [최종 선택]을 누르세요. 이 역할이 여러 명이어도 됩니다.</div><div class="pm-list">' +
+          wishers.map(st => '<div class="pm-pick' + (picked.has(st.id) ? ' on' : '') + '" data-id="' + st.id + '">' + avatarHtml(st) + escapeHtml(st.name) + (st.assignedRole1 && st.assignedRole1 !== role ? '<small>현재 선택: ' + escapeHtml(st.assignedRole1) + '</small>' : (st.assignedRole1 === role ? '<small>✔ 이미 선택됨</small>' : '')) + '</div>').join('') +
+          '</div><div class="pm-btns"><button type="button" data-x="cancel">닫기</button><button type="button" class="ok" data-x="ok">✔ 최종 선택 (' + picked.size + '명)</button></div></div>';
+      };
+      draw();
+      ov.addEventListener('click', e => {
+        const pick = e.target.closest('.pm-pick'), btn = e.target.closest('[data-x]');
+        if (pick) { const id = Number(pick.dataset.id); if (picked.has(id)) picked.delete(id); else picked.add(id); draw(); return; }
+        if (btn && btn.dataset.x === 'cancel') { ov.remove(); return; }
+        if (btn && btn.dataset.x === 'ok') {
+          if (!picked.size) { alert('이긴 학생을 한 명 이상 골라 주세요.'); return; }
+          wishers.forEach(st => {
+            if (picked.has(st.id)) { st.assignedRole1 = role; syncTodayMissionHistory(st); markAsUnsaved(st.id); }
+            else if (st.assignedRole1 === role) { st.assignedRole1 = ''; syncTodayMissionHistory(st); markAsUnsaved(st.id); }
+          });
+          ov.remove(); renderRoleAssignTab(); renderRoleCheckTab(); renderRoleRecommendTab();
+          showToast('✔ 「' + role + '」 확정: ' + wishers.filter(st => picked.has(st.id)).map(st => st.name).join(', '));
+        }
+      });
+      document.body.appendChild(ov);
+    }
     function toggleFinalRole(e, stId, slotNo) {
       e.stopPropagation();
       const st = students.find(s => s.id === stId); if (!st) return;
@@ -2439,7 +2565,7 @@
 
     function printRoleList() {
       const tbody = document.getElementById('print-role-tbody'); tbody.innerHTML = '';
-      students.forEach((st, idx) => { const tr = document.createElement('tr'); const r1 = (st.assignedRole1 || '-') + (st.finalRole === 1 && st.assignedRole1 ? ' ✔' : ''); const r2 = (st.assignedRole2 || '-') + (st.finalRole === 2 && st.assignedRole2 ? ' ✔' : ''); tr.innerHTML = '<td>' + (idx + 1) + '</td><td style="font-weight:bold;">' + st.name + '</td><td>' + r1 + '</td><td>' + r2 + '</td><td></td>'; tbody.appendChild(tr); });
+      students.forEach((st, idx) => { const tr = document.createElement('tr'); const r1 = st.assignedRole1 || '-'; const r2 = st.assignedRole2 || '-'; tr.innerHTML = '<td>' + (idx + 1) + '</td><td style="font-weight:bold;">' + st.name + '</td><td>' + r1 + '</td><td>' + r2 + '</td><td></td>'; tbody.appendChild(tr); });
       document.getElementById('print-role-area').style.display = 'block'; window.print();
       setTimeout(() => { document.getElementById('print-role-area').style.display = 'none'; }, 1000);
     }
@@ -2456,8 +2582,8 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.roleDailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.roleDailyCheck).filter(Boolean).length;
-        const roleText = finalRoleName(st) ? '✔ ' + finalRoleName(st) : '[1차] ' + (st.assignedRole1 || '미배정') + ' / [2차] ' + (st.assignedRole2 || '미배정');
-        card.innerHTML = '<div class="student-name">' + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div style="font-size:0.8rem; font-weight:bold; color:var(--text-muted); margin-top:2px;">' + roleText + '</div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        const roleText = '역할: ' + (st.assignedRole1 || '미배정');
+        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div style="font-size:0.8rem; font-weight:bold; color:var(--text-muted); margin-top:2px;">' + roleText + '</div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2467,8 +2593,8 @@
       students.forEach(st => {
         const isSelected = selectedRecommendStudentIds.includes(st.id); const card = document.createElement('div'); card.className = 'student-card clickable-card ' + (isSelected ? 'selected-card' : '');
         card.onclick = () => { if (!config.activeMenus.role) { alert('메뉴가 잠겨있습니다.'); return; } if (isSelected) { selectedRecommendStudentIds = selectedRecommendStudentIds.filter(id => id !== st.id); } else { selectedRecommendStudentIds.push(st.id); } renderRoleRecommendTab(); };
-        const r1 = st.assignedRole1 || '미배정'; const r2 = st.assignedRole2 || '미배정';
-        card.innerHTML = '<div class="student-name">' + st.name + '</div><div style="font-size:0.85rem; font-weight:800; color:#b45309; margin-top:6px;">👏 [1차] ' + r1 + ' / [2차] ' + r2 + ' ' + (isSelected ? '✔ 선택됨' : '') + '</div>';
+        const r1 = st.assignedRole1 || '미배정';
+        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + '</div><div style="font-size:0.95rem; font-weight:800; color:#b45309; margin-top:6px;">👏 역할: ' + escapeHtml(r1) + ' ' + (isSelected ? '✔ 선택됨' : '') + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2504,7 +2630,7 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.auto1DailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.auto1DailyCheck).filter(Boolean).length;
-        card.innerHTML = '<div class="student-name">' + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2521,7 +2647,7 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.auto2DailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.auto2DailyCheck).filter(Boolean).length;
-        card.innerHTML = '<div class="student-name">' + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2542,7 +2668,7 @@
       card.className = 'rb-card ' + board + (selected ? ' selected' : '') + (flashIds.includes(st.id) ? ' flash' : '');
       card.dataset.drop = board + '-card'; card.dataset.stid = st.id;
       card.onclick = () => reasonCardClick(board, st.id);
-      card.innerHTML = '<div class="rb-top"><span class="rb-name">' + escapeHtml(st.name) + '</span><span class="rb-count">' + B.emoji + ' ' + todays.length + '</span></div>' +
+      card.innerHTML = '<div class="rb-top"><span class="rb-name">' + avatarHtml(st) + escapeHtml(st.name) + '</span><span class="rb-count">' + B.emoji + ' ' + todays.length + '</span></div>' +
         '<div class="rb-reasons">' + (todays.length ? todays.map(r => escapeHtml(r.reason)).join(', ') : '<span style="opacity:.6">' + B.none + '</span>') + '</div>' +
         '<div class="rb-actions"><span class="rb-sel">' + (selected ? '☑ 선택됨' : '☐ 선택') + '</span>' +
         '<button class="btn-minus rb-minus" title="오늘 마지막 기록 취소" onclick="event.stopPropagation(); ' + (board === 'angel' ? 'decreaseAngelCount' : 'decreaseRedCardCount') + '(' + st.id + ')">-1</button></div>';
@@ -2550,8 +2676,6 @@
     }
 
     function reasonCardClick(board, stId) {
-      const a = armedFor(board);
-      if (a) { dndApply(board, a.idx, { dataset: { stid: stId } }); return; }
       const B = REASON_BOARD[board], sel = B.sel();
       B.setSel(sel.includes(stId) ? sel.filter(id => id !== stId) : sel.concat([stId]));
       renderReasonBoard(board);
@@ -2559,7 +2683,22 @@
 
     function applyReason(board, stId, reason) {
       const B = REASON_BOARD[board], sel = B.sel();
-      const ids = (sel.includes(stId) && sel.length > 1) ? sel.slice() : [stId];
+      applyReasonToIds(board, (sel.includes(stId) && sel.length > 1) ? sel.slice() : [stId], reason);
+    }
+    // [카드 부여] 버튼: 선택한 학생들 + 고른 사유
+    function applyReasonButton(board) {
+      const B = REASON_BOARD[board], ids = B.sel().slice(), a = armedFor(board);
+      if (!ids.length) { showToast('먼저 학생을 눌러 선택하세요.', 'warn'); return; }
+      if (!a) { showToast('왼쪽에서 사유를 먼저 고르세요.', 'warn'); return; }
+      const item = dragItem(board, a.idx); if (!item) return;
+      if (item.custom) {
+        if (a.text) applyReasonToIds(board, ids, a.text);
+        else askReasonText(board, text => applyReasonToIds(board, ids, text));
+      } else applyReasonToIds(board, ids, item.reason);
+    }
+    function selectAllStudents(board) { REASON_BOARD[board].setSel(students.map(s => s.id)); renderReasonBoard(board); }
+    function applyReasonToIds(board, ids, reason) {
+      const B = REASON_BOARD[board];
       const today = getLocalTodayStr(), names = [];
       ids.forEach(id => {
         const st = students.find(s => s.id === id); if (!st) return;
@@ -2568,7 +2707,7 @@
         st[B.list].push({ id: Date.now() + Math.random(), date: today, reason: reason, note: '', closed: false });
         markAsUnsaved(id); names.push(st.name);
       });
-      if (ids.length > 1) B.setSel([]);
+      B.setSel([]);
       flashIds = ids; setTimeout(() => { flashIds = []; }, 900);
       renderAll();
       showToast(B.emoji + ' ' + (names.length > 3 ? names.slice(0, 3).join(', ') + ' 외 ' + (names.length - 3) + '명' : names.join(', ')) + ' · ' + reason, board === 'red' ? 'warn' : '');
@@ -2590,8 +2729,19 @@
       renderPalette(board);
       const grid = document.getElementById(board === 'angel' ? 'angel-student-grid' : 'redcard-student-grid');
       fillSeatGrid(grid, st => createReasonCard(board, st));
-      const n = REASON_BOARD[board].sel().length, bar = document.getElementById(board + '-selbar');
-      if (bar) bar.innerHTML = n ? '<b>' + n + '명 선택됨</b> · 사유를 선택된 학생 위에 놓으면 모두에게 기록됩니다 <button class="rb-clear-sel" onclick="clearReasonSelection(\'' + board + '\')">선택 해제</button>' : '';
+      renderSelBar(board);
+    }
+    function renderSelBar(board) {
+      const bar = document.getElementById(board + '-selbar'); if (!bar) return;
+      const B = REASON_BOARD[board], n = B.sel().length, a = armedFor(board), item = a ? dragItem(board, a.idx) : null;
+      const label = item ? (item.custom ? (a.text ? '✏️ ' + a.text : '✏️ 직접 입력') : item.label) : '';
+      const ok = n > 0 && !!item;
+      bar.innerHTML = '<b>학생 ' + n + '명 선택</b>' +
+        '<span class="rb-reason-tag">' + (label ? escapeHtml(label) : '사유를 왼쪽에서 고르세요') + '</span>' +
+        '<button type="button" class="rb-apply ' + board + '"' + (ok ? '' : ' disabled') + ' onclick="applyReasonButton(\'' + board + '\')">' + (board === 'red' ? '🚨 카드 부여' : '😇 칭찬 부여') + '</button>' +
+        '<button type="button" class="rb-clear-sel" onclick="selectAllStudents(\'' + board + '\')">전체 선택</button>' +
+        '<button type="button" class="rb-clear-sel" onclick="clearReasonSelection(\'' + board + '\')">선택 해제</button>' +
+        '<span class="dnd-sub">(학생 여러 명 + 사유를 고른 뒤 부여 버튼 · 사유를 학생 카드에 끌어다 놓아도 됩니다)</span>';
     }
 
     function renderAngelTab() {
@@ -2861,7 +3011,7 @@
         }
 
         cardEl.innerHTML = `
-          <div class="student-name" style="text-align: center; font-size: 1.3rem;">${st.name}</div>
+          <div class="student-name" style="text-align: center; font-size: 1.3rem;">${avatarHtml(st)}${st.name}</div>
           <div style="display:flex; gap:6px; margin-top:10px;">
             <select id="coupon-sel-${st.id}" style="flex:1; padding:8px; border-radius:6px; border:1px solid var(--border-color); font-weight:bold; outline:none; background:var(--bg-color);">
               ${couponOptions}
@@ -2959,6 +3109,36 @@
         if(allRecords.length === 0) container.innerHTML = '<div style="color:var(--text-muted); font-size:0.95rem; text-align:center; padding:10px;">기록이 없습니다.</div>';
     }
 
+    function renderPhotoManager() {
+      const box = document.getElementById('photo-manager'); if (!box) return;
+      box.innerHTML = students.map(st => '<div class="photo-row">' + avatarHtml(st) + '<span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(st.name) + '</span>' +
+        '<button type="button" onclick="pickStudentPhoto(' + st.id + ')">사진 넣기</button>' + (st.photo ? '<button type="button" style="background:#fee2e2; color:#b42318;" onclick="clearStudentPhoto(' + st.id + ')">지우기</button>' : '') + '</div>').join('');
+    }
+    function pickStudentPhoto(stId) {
+      const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+      input.onchange = () => { const f = input.files && input.files[0]; if (f) setStudentPhoto(stId, f); };
+      input.click();
+    }
+    // 사진은 작은 정사각형(128px)으로 줄여서 저장 (저장 용량을 아끼기 위해)
+    function setStudentPhoto(stId, file) {
+      const st = students.find(s => s.id === stId); if (!st) return;
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+        const side = Math.min(img.width, img.height), sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+        c.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, S, S);
+        URL.revokeObjectURL(url);
+        st.photo = c.toDataURL('image/jpeg', 0.72);
+        markAsUnsaved(st.id); renderAll(); renderPhotoManager();
+        showToast('📷 ' + st.name + ' 사진을 넣었습니다.');
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); alert('사진을 읽을 수 없습니다. 다른 사진을 골라 주세요.'); };
+      img.src = url;
+    }
+    function clearStudentPhoto(stId) {
+      const st = students.find(s => s.id === stId); if (!st) return;
+      st.photo = ''; markAsUnsaved(st.id); renderAll(); renderPhotoManager();
+    }
     function renderSettingsTab() {
       document.getElementById('setting-admin-pwd').value = config.adminPassword || '1234';
       
@@ -2975,6 +3155,7 @@
 
       const studentTextList = students.map(s => s.name + (s.gender ? ':' + s.gender : ''));
       document.getElementById('setting-students').value = studentTextList.join('\n');
+      renderPhotoManager();
 
       if (config.morningMissions) {
         document.getElementById('setting-m-mon').value = config.morningMissions.mon || '';
@@ -3068,14 +3249,14 @@
 
 <script>
 /* ===== ⏱️ 타이머 · 알람 (이 아래는 기존 코드와 분리된 타이머 전용 코드) ===== */
-var TM_KEYS = { presets: 'praise_timer_presets', groups: 'praise_timer_groups', alarms: 'praise_timer_alarms', sound: 'praise_timer_sound', cycle: 'praise_timer_cycle' };
+var TM_KEYS = { presets: 'praise_timer_presets', groups: 'praise_timer_groups', alarms: 'praise_timer_alarms', sound: 'praise_timer_sound', cycle: 'praise_timer_cycle', timeline: 'praise_timer_timeline' };
 var TM_ALARM_GRACE = 120000;      // 예정 시각에서 2분 안이면 울림, 그보다 늦으면 '놓친 알람'
 var TM_MAX = { presets: 20, groups: 20, alarms: 50, laps: 200 };
-var TM_MODE_NAMES = { cd: '카운트다운', sw: '스톱워치', cy: '활동 순환', gr: '모둠 타이머', al: '시계·알람' };
+var TM_MODE_NAMES = { cd: '카운트다운', sw: '스톱워치', cy: '활동 순환', gr: '모둠 타이머', al: '시계·알람', tl: '하루 시간표' };
 
 var tm = {
   mode: 'cd', ready: false, synced: false, syncing: false, syncFailedAt: 0, store: {}, saveSeq: 0, saving: 0,
-  presets: [], groups: [], alarms: [], sound: {}, cycle: {},
+  presets: [], groups: [], alarms: [], sound: {}, cycle: {}, timeline: { weekdays: true, rows: [] },
   cd: { total: 300000, left: 300000, endAt: 0, status: 'idle' },
   sw: { acc: 0, startAt: 0, status: 'idle', laps: [] },
   cy: { phase: 0, round: 1, left: 0, endAt: 0, status: 'idle' },
@@ -3118,10 +3299,24 @@ function tmParseAlarms(raw) {
   return tmCleanList(raw, TM_MAX.alarms, a => /^([01]\d|2[0-3]):[0-5]\d$/.test(a.time) ? { id: tmSafeId(a.id), time: a.time, name: String(a.name || '').slice(0, 40), repeat: a.repeat === 'once' ? 'once' : 'daily', on: a.on !== false, armedAt: Number(a.armedAt) || 0 } : null);
 }
 
+function tmParseTimeline(raw) {
+  const out = { weekdays: !(raw && raw.weekdays === false), rows: [] };
+  if (raw && Array.isArray(raw.rows)) {
+    const used = {};
+    raw.rows.slice(0, 40).forEach(r => {
+      if (!r || !/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) return;
+      let id = tmSafeId(r.id); if (!id || used[id]) id = tmId(); used[id] = true;
+      out.rows.push({ id: id, time: r.time, name: String(r.name || '').slice(0, 40), on: r.on === true, armedAt: Number(r.armedAt) || 0 });
+    });
+    out.rows.sort((a, b) => a.time.localeCompare(b.time));
+  }
+  return out;
+}
 function tmLoadSettings() {
   tm.presets = tmCleanList(tmReadJson(TM_KEYS.presets), TM_MAX.presets, p => ({ id: tmSafeId(p.id), name: String(p.name || '').slice(0, 20), sec: tmInt(p.sec, 1, 35999, 60) })) || tmDefaultPresets();
   tm.groups = tmCleanList(tmReadJson(TM_KEYS.groups), TM_MAX.groups, g => ({ id: tmSafeId(g.id), name: String(g.name || '').slice(0, 20), sec: tmInt(g.sec, 1, 35999, 300) })) || tmDefaultGroups();
   tm.alarms = tmParseAlarms(tmReadJson(TM_KEYS.alarms)) || [];
+  tm.timeline = tmParseTimeline(tmReadJson(TM_KEYS.timeline));
   const s = tmReadJson(TM_KEYS.sound) || {};
   tm.sound = { style: ['chime', 'bell', 'buzzer', 'beep'].indexOf(s.style) !== -1 ? s.style : 'chime', on: s.on !== false, volume: tmInt(s.volume, 0, 100, 70), flash: s.flash !== false };
   const c = tmReadJson(TM_KEYS.cycle) || {};
@@ -3386,6 +3581,51 @@ function tmCheckAlarms(now) {
     changed = true;
   });
   if (changed) tmRenderAlarms();
+  tmCheckTimeline(now);
+}
+// 하루 시간표: 체크한 시각이 되면 울림 (주말 제외 옵션)
+function tmCheckTimeline(now) {
+  const tl = tm.timeline; if (!tl || !tl.rows.length) return;
+  const day = new Date(now).getDay();
+  if (tl.weekdays && (day === 0 || day === 6)) return;
+  let fired = null;
+  tl.rows.forEach(r => {
+    if (!r.on) return;
+    const due = tmAt(now, r.time, 0);
+    if (now < due || now - due > TM_ALARM_GRACE || due <= (r.armedAt || 0)) return;
+    const mark = 'tl:' + r.id + '@' + due;
+    if (!fired) fired = tmFired();
+    if (fired[mark]) return;
+    fired[mark] = now; tm.fired[mark] = now;
+    Object.keys(fired).forEach(k => { if (now - fired[k] > 172800000) delete fired[k]; });
+    tmLsSet('praise_timer_fired', JSON.stringify(fired));
+    tmAlert('alarm', 'tl:' + r.id, `🗓️ ${r.time} ${r.name || '시간표'}`, '하루 시간표 알람');
+  });
+}
+function tmTimelineNow(now) {
+  const rows = tm.timeline.rows; if (!rows.length) return { cur: null, next: null };
+  const d = new Date(now), hm = tm2(d.getHours()) + ':' + tm2(d.getMinutes());
+  let cur = null, next = null;
+  rows.forEach(r => { if (r.time <= hm) cur = r; else if (!next) next = r; });
+  return { cur: cur, next: next };
+}
+function tmTimelineText(now) {
+  if (!tm.timeline.rows.length) return '아래에서 시간표를 입력하면 시간마다 알람을 울릴 수 있습니다.';
+  const t = tmTimelineNow(now);
+  return (t.cur ? `지금: ${t.cur.name || t.cur.time}` : '지금: 첫 시간 전') + (t.next ? `  ·  다음 ${t.next.time} ${t.next.name || ''}` : '  ·  오늘 마지막 시간');
+}
+function tmRenderTimeline() {
+  const box = document.getElementById('tmTimeline'); if (!box) return;
+  const f = document.activeElement; if (f && box.contains(f)) return;
+  const now = Date.now(), cur = tmTimelineNow(now).cur;
+  document.getElementById('tmTlWeekdays').checked = tm.timeline.weekdays;
+  box.innerHTML = tm.timeline.rows.length ? tm.timeline.rows.map(r => `<div class="tl-row ${cur && cur.id === r.id ? 'now' : ''} ${r.on ? '' : 'off'}">
+      <input type="checkbox" ${r.on ? 'checked' : ''} data-chg="tl" data-field="on" data-arg="${r.id}" aria-label="이 시각에 알람 울리기" title="체크하면 이 시각에 알람이 울립니다">
+      <input type="time" value="${r.time}" data-chg="tl" data-field="time" data-arg="${r.id}" aria-label="시각">
+      <input type="text" maxlength="40" value="${tmEsc(r.name)}" placeholder="이름 (예: 1교시, 쉬는 시간)" data-chg="tl" data-field="name" data-arg="${r.id}" aria-label="이름">
+      ${cur && cur.id === r.id ? '<span class="tl-now-tag">지금</span>' : ''}
+      <button type="button" class="tm-btn small danger" data-act="tl-del" data-arg="${r.id}">삭제</button>
+    </div>`).join('') : '<div class="tm-empty">등록된 시간이 없습니다. [+ 시간 추가] 또는 [한 번에 입력]을 눌러 주세요.</div>';
 }
 // 자동 해제는 다른 기기의 수정 내용을 덮지 않도록 시트의 최신 목록에 반영
 function tmDisableOnce(alarm) {
@@ -3481,7 +3721,7 @@ function tmRenderSound() {
   document.getElementById('tmSndFlash').checked = s.flash;
 }
 function tmRenderAll() {
-  tmRenderPresets(); tmRenderLaps(); tmRenderGroups(); tmRenderAlarms(); tmRenderSound(); tmRenderBoards(); tmPaint();
+  tmRenderPresets(); tmRenderLaps(); tmRenderGroups(); tmRenderAlarms(); tmRenderTimeline(); tmRenderSound(); tmRenderBoards(); tmPaint();
 }
 
 /* ---------- 큰 화면 / 새 창 ---------- */
@@ -3503,6 +3743,8 @@ function tmBoardHtml(isPopup) {
     const n = tm.groups.length, cols = n <= 1 ? 1 : (n <= 4 ? 2 : (n <= 9 ? 3 : (n <= 16 ? 4 : 5)));
     body = `<div class="tm-board-groups" style="--cols:${cols}; --rows:${Math.max(1, Math.ceil(n / cols))};">${tm.groups.map(g => `<button type="button" class="tm-board-group" data-act="gr-toggle" data-arg="${g.id}" data-st="g:${g.id}" title="누르면 시작·일시정지"><span>${tmEsc(g.name)}</span><b data-tm="g:${g.id}"></b></button>`).join('')}</div>`;
     ctrl = btn('gr-all-start', '▶ 전체 시작', 'class="main"') + btn('gr-all-pause', '⏸ 전체 일시정지') + btn('gr-all-reset', '↺ 전체 초기화');
+  } else if (m === 'tl') {
+    body = '<div class="tm-big" data-tm="clock"></div><div class="tm-sub strong" data-tm="tlNow"></div>';
   } else {
     body = '<div class="tm-big" data-tm="clock"></div><div class="tm-sub strong" data-tm="nextAlarm"></div>';
   }
@@ -3569,6 +3811,7 @@ function tmModel(now) {
   const d = new Date(now);
   text.clock = `${tm2(d.getHours())}:${tm2(d.getMinutes())}:${tm2(d.getSeconds())}`;
   text.nextAlarm = tmNextAlarmText(now);
+  text.tlNow = tmTimelineText(now);
   const others = [];
   if (tm.sw.status === 'running') others.push('스톱워치 ' + tmClockText(Math.floor(swMs / 1000)));
   if (tm.cy.status === 'running') others.push(`${tmPhaseName(tm.cy.phase)} ${text.cy}`);
@@ -3608,7 +3851,7 @@ function tmTick() {
   // 순환 전환 알림은 잠시 보여 주고 닫음
   if (tm.alerts.some(a => a.kind === 'phase' && now - a.at > 6000)) { tm.alerts = tm.alerts.filter(a => !(a.kind === 'phase' && now - a.at > 6000)); tmRenderAlerts(); }
   const minute = Math.floor(now / 60000);
-  if (minute !== tm.lastMinute) { tm.lastMinute = minute; tmRenderAlarms(); }
+  if (minute !== tm.lastMinute) { tm.lastMinute = minute; tmRenderAlarms(); tmRenderTimeline(); }
   if (now - tm.lastRefresh > 600000) tmRefreshSettings();
   if (!tm.synced && !tm.syncing && now - tm.syncFailedAt > 30000) tmSync();
   tmPaint();
@@ -3671,6 +3914,21 @@ function tmAction(act, arg, el) {
     case 'al-edit': { const a = tm.alarms.find(x => x.id === arg); if (!a) break; tm.editingAlarm = a.id; document.getElementById('tmAlTime').value = a.time; document.getElementById('tmAlName').value = a.name; document.getElementById('tmAlRepeat').value = a.repeat; document.getElementById('tmAlFormTitle').textContent = '알람 수정'; document.getElementById('tmAlSaveBtn').textContent = '수정 저장'; document.getElementById('tmAlCancelBtn').style.display = ''; document.getElementById('tmAlTime').focus(); break; }
     case 'al-del': if (!tmEditable() || !confirm('이 알람을 삭제할까요?')) break; tm.alarms = tm.alarms.filter(x => x.id !== arg); if (tm.editingAlarm === arg) tmAlarmFormReset(); tmClearAlerts('al:' + arg); tmSave('alarms'); tmRenderAlarms(); break;
     case 'al-toggle': { const a = tm.alarms.find(x => x.id === arg); if (!a || !tmEditable()) break; a.on = !a.on; if (a.on) a.armedAt = Date.now(); else tmClearAlerts('al:' + arg); tmSave('alarms'); tmRenderAlarms(); break; }
+    case 'tl-add': { if (!tmEditable()) break; if (tm.timeline.rows.length >= 40) { alert('시간표는 40줄까지 입력할 수 있습니다.'); break; }
+      const last = tm.timeline.rows[tm.timeline.rows.length - 1]; let time = '09:00';
+      if (last) { const p = last.time.split(':'), t = Math.min(23 * 60 + 59, Number(p[0]) * 60 + Number(p[1]) + 40); time = tm2(Math.floor(t / 60)) + ':' + tm2(t % 60); }
+      tm.timeline.rows.push({ id: tmId(), time: time, name: '', on: true, armedAt: Date.now() }); tm.timeline.rows.sort((a, b) => a.time.localeCompare(b.time));
+      tmSave('timeline'); const f = document.activeElement; if (f && f.blur) f.blur(); tmRenderTimeline(); tmUnlockAudio(); break; }
+    case 'tl-del': if (!tmEditable() || !confirm('이 시간을 삭제할까요?')) break; tm.timeline.rows = tm.timeline.rows.filter(x => x.id !== arg); tmClearAlerts('tl:' + arg); tmSave('timeline'); tmRenderTimeline(); break;
+    case 'tl-bulk-toggle': { const b = document.getElementById('tmTlBulk'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; if (b.style.display === 'block' && !document.getElementById('tmTlBulkText').value) document.getElementById('tmTlBulkText').value = tm.timeline.rows.map(r => r.time + ' ' + r.name).join('\n'); break; }
+    case 'tl-bulk-apply': { if (!tmEditable()) break;
+      const lines = document.getElementById('tmTlBulkText').value.split('\n').map(l => l.trim()).filter(Boolean), rows = [], bad = [];
+      lines.forEach(l => { const m = l.match(/^(\d{1,2})\s*[:：시]\s*(\d{1,2})?\s*(?:분)?\s*(.*)$/); if (!m) { bad.push(l); return; } const hh = Number(m[1]), mm = Number(m[2] || 0); if (hh > 23 || mm > 59) { bad.push(l); return; } rows.push({ id: tmId(), time: tm2(hh) + ':' + tm2(mm), name: m[3].trim().slice(0, 40), on: true, armedAt: Date.now() }); });
+      if (bad.length) { alert('이해하지 못한 줄이 있습니다. "09:00 1교시"처럼 적어 주세요.\n\n' + bad.slice(0, 3).join('\n')); break; }
+      if (!rows.length) { alert('입력한 내용이 없습니다.'); break; }
+      if (tm.timeline.rows.length && !confirm('지금 시간표를 입력한 내용으로 모두 바꿀까요?')) break;
+      tm.timeline.rows = rows.slice(0, 40).sort((a, b) => a.time.localeCompare(b.time));
+      tmSave('timeline'); document.getElementById('tmTlBulk').style.display = 'none'; tmRenderTimeline(); tmUnlockAudio(); tmToast('🗓️ 시간표를 저장했습니다. 알람은 모두 켜져 있으니 필요 없는 줄은 체크를 꺼 주세요.', 'green'); break; }
     case 'snd-test': tmRing(0); if (!tm.sound.on || !tm.sound.volume) tmToast('소리가 꺼져 있거나 볼륨이 0입니다.', 'red'); break;
     case 'snd-resume': tmRing(8000); setTimeout(tmRenderAlerts, 300); break;
     case 'alert-dismiss': tmDismissAlerts(); break;
@@ -3712,6 +3970,17 @@ function tmChange(el) {
       tmReset(tmGroupState(g)); tmClearAlerts('gr:' + g.id);
     }
     tmSave('groups'); tmRenderBoards();
+  } else if (kind === 'tl-week') {
+    if (!tmEditable()) { tmRenderTimeline(); return; }
+    tm.timeline.weekdays = el.checked; tmSave('timeline');
+  } else if (kind === 'tl') {
+    const r = tm.timeline.rows.find(x => x.id === id); if (!r) return;
+    if (!tmEditable()) { tmRenderTimeline(); return; }
+    if (field === 'on') { r.on = el.checked; if (r.on) r.armedAt = Date.now(); else tmClearAlerts('tl:' + r.id); }
+    else if (field === 'name') r.name = el.value.trim().slice(0, 40);
+    else if (field === 'time') { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(el.value)) { tmRenderTimeline(); return; } r.time = el.value; r.armedAt = Date.now(); tm.timeline.rows.sort((a, b) => a.time.localeCompare(b.time)); }
+    tmSave('timeline');
+    el.blur(); tmRenderTimeline();
   } else if (kind === 'cy') { tmReadCycle(); }
   else if (kind === 'snd') {
     if (!tmEditable()) { tmRenderSound(); return; }

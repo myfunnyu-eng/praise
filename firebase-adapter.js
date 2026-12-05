@@ -8,13 +8,13 @@
   var SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
   var CHUNK = 200000;          // 문서 1개 한도(약 1MB)보다 작게 나눠 저장
   var READ_TIMEOUT = 20000;
-  var TIMER_KEYS = ['praise_timer_presets', 'praise_timer_groups', 'praise_timer_alarms', 'praise_timer_sound', 'praise_timer_cycle'];
+  var TIMER_KEYS = ['praise_timer_presets', 'praise_timer_groups', 'praise_timer_alarms', 'praise_timer_sound', 'praise_timer_cycle', 'praise_timer_timeline'];
   var MSG_NOT_LOADED = '데이터를 불러온 뒤에 저장할 수 있습니다. 화면을 새로고침해 주세요.';
   var MSG_REPLACED = '데이터 관리 화면에서 데이터를 새로 가져왔습니다. 화면을 새로고침해 주세요.';
 
   /* ---------- 1. 데이터 모양 맞추기 (Code.gs의 저장·읽기 규칙 그대로) ---------- */
   function studentToRow(st) {
-    var roleStr = JSON.stringify({ role1: st.assignedRole1 || '', role2: st.assignedRole2 || '', gender: st.gender || '', final: Number(st.finalRole) || 0 });
+    var roleStr = JSON.stringify({ role1: st.assignedRole1 || '', role2: st.assignedRole2 || '', gender: st.gender || '', final: Number(st.finalRole) || 0, v2: Number(st.roleModel) === 2 ? 2 : 0, photo: st.photo || '' });
     return [
       st.id, st.name, st.speechCount, JSON.stringify(st.roleDailyCheck || {}), JSON.stringify(st.morningDailyCheck || {}),
       st.angelCount, JSON.stringify(st.coupons || {}), roleStr, st.initialBoardLevel || 0,
@@ -26,13 +26,13 @@
   }
 
   function rowToStudent(row) {
-    var role1 = '', role2 = '', gender = '', finalRole = 0;
-    if (row[7]) { try { var r = JSON.parse(row[7]); role1 = r.role1 || ''; role2 = r.role2 || ''; gender = r.gender || ''; finalRole = Number(r.final) || 0; } catch (e) { role1 = row[7]; } }
+    var role1 = '', role2 = '', gender = '', finalRole = 0, roleModel = 0, photo = '';
+    if (row[7]) { try { var r = JSON.parse(row[7]); role1 = r.role1 || ''; role2 = r.role2 || ''; gender = r.gender || ''; finalRole = Number(r.final) || 0; roleModel = Number(r.v2) === 2 ? 2 : 0; photo = typeof r.photo === 'string' ? r.photo : ''; } catch (e) { role1 = row[7]; } }
     return {
       id: row[0], name: row[1], speechCount: Number(row[2]) || 0,
       roleDailyCheck: row[3] ? JSON.parse(row[3]) : {}, morningDailyCheck: row[4] ? JSON.parse(row[4]) : {},
       angelCount: Number(row[5]) || 0, coupons: row[6] ? JSON.parse(row[6]) : {},
-      assignedRole1: role1, assignedRole2: role2, finalRole: finalRole, gender: gender, initialBoardLevel: Number(row[8]) || 0,
+      assignedRole1: role1, assignedRole2: role2, finalRole: finalRole, roleModel: roleModel, photo: photo, gender: gender, initialBoardLevel: Number(row[8]) || 0,
       zeroWasteDailyCheck: row[9] ? JSON.parse(row[9]) : {}, angelReasons: row[10] ? JSON.parse(row[10]) : [],
       drawCountUsed: Number(row[11]) || 0, homeworkCheck: row[12] ? JSON.parse(row[12]) : {},
       auto1DailyCheck: row[13] ? JSON.parse(row[13]) : {}, auto2DailyCheck: row[14] ? JSON.parse(row[14]) : {},
