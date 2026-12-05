@@ -2482,7 +2482,7 @@
         if (!roles.length) html += '<div class="dnd-empty">설정에서 역할을 추가하세요.</div>';
         roles.forEach((r, i) => {
           const chosen = students.filter(st => st.assignedRole1 === r).length, wish = students.filter(st => st.assignedRole2 === r).length;
-          const wishHtml = wish >= 2 ? '<button type="button" class="ra-wish-btn" title="같은 역할을 희망한 학생들 중에서 결정" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation(); openRoleDecide(' + i + ')">🎲 희망 ' + wish + '명</button>' : (wish ? '<span class="ra-wish-txt">희망 ' + wish + '명</span>' : '');
+          const wishHtml = wish >= 1 ? '<button type="button" class="ra-wish-btn" title="같은 역할을 희망한 학생들 중에서 결정" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation(); openRoleDecide(' + i + ')">🎲 희망 ' + wish + '명</button>' : '';
           html += '<div class="dnd-chip role' + (armed && armed.idx === i ? ' armed' : '') + '" style="flex-wrap:wrap;" data-board="role" data-idx="' + i + '" data-label="' + escapeHtml(r) + '" onpointerdown="dndDown(event)"><span>' + escapeHtml(r) + '</span>' + (chosen ? '<span class="dnd-cnt">✔ ' + chosen + '</span>' : '') + (wishHtml ? '<div style="width:100%;">' + wishHtml + '</div>' : '') + '</div>';
         });
       } else {
@@ -2531,11 +2531,11 @@
     function openRoleDecide(idx) {
       const role = sortedRoles()[idx]; if (!role) return;
       const wishers = students.filter(st => st.assignedRole2 === role);
-      const picked = new Set(wishers.filter(st => st.assignedRole1 === role).map(st => st.id));
+      const picked = new Set(wishers.length === 1 ? [wishers[0].id] : []);
       const ov = document.createElement('div'); ov.className = 'pm-overlay';
       const draw = () => {
-        ov.innerHTML = '<div class="pm-card"><h3>🎲 「' + escapeHtml(role) + '」 희망 ' + wishers.length + '명</h3><div class="dnd-sub">가위바위보에서 이긴 학생을 눌러 고른 뒤 [최종 선택]을 누르세요. 이 역할이 여러 명이어도 됩니다.</div><div class="pm-list">' +
-          wishers.map(st => '<div class="pm-pick' + (picked.has(st.id) ? ' on' : '') + '" data-id="' + st.id + '">' + avatarHtml(st) + escapeHtml(st.name) + (st.assignedRole1 && st.assignedRole1 !== role ? '<small>현재 선택: ' + escapeHtml(st.assignedRole1) + '</small>' : (st.assignedRole1 === role ? '<small>✔ 이미 선택됨</small>' : '')) + '</div>').join('') +
+        ov.innerHTML = '<div class="pm-card"><h3>🎲 「' + escapeHtml(role) + '」 희망 ' + wishers.length + '명</h3><div class="dnd-sub">이긴(확정할) 학생을 눌러 고른 뒤 [최종 선택]을 누르세요. 고른 학생은 희망 칸의 역할이 <b>선택 칸으로 이동</b>하고, 고르지 않은 학생의 희망 칸은 <b>비워집니다</b>. 한 역할을 여러 명이 맡아도 됩니다.</div><div class="pm-list">' +
+          wishers.map(st => '<div class="pm-pick' + (picked.has(st.id) ? ' on' : '') + '" data-id="' + st.id + '">' + avatarHtml(st) + escapeHtml(st.name) + (st.assignedRole1 && st.assignedRole1 !== role ? '<small>현재 선택: ' + escapeHtml(st.assignedRole1) + ' → 바뀜</small>' : '') + '</div>').join('') +
           '</div><div class="pm-btns"><button type="button" data-x="cancel">닫기</button><button type="button" class="ok" data-x="ok">✔ 최종 선택 (' + picked.size + '명)</button></div></div>';
       };
       draw();
@@ -2546,8 +2546,9 @@
         if (btn && btn.dataset.x === 'ok') {
           if (!picked.size) { alert('이긴 학생을 한 명 이상 골라 주세요.'); return; }
           wishers.forEach(st => {
-            if (picked.has(st.id)) { st.assignedRole1 = role; syncTodayMissionHistory(st); markAsUnsaved(st.id); }
-            else if (st.assignedRole1 === role) { st.assignedRole1 = ''; syncTodayMissionHistory(st); markAsUnsaved(st.id); }
+            if (picked.has(st.id)) st.assignedRole1 = role;
+            st.assignedRole2 = '';
+            syncTodayMissionHistory(st); markAsUnsaved(st.id);
           });
           ov.remove(); renderRoleAssignTab(); renderRoleCheckTab(); renderRoleRecommendTab();
           showToast('✔ 「' + role + '」 확정: ' + wishers.filter(st => picked.has(st.id)).map(st => st.name).join(', '));
