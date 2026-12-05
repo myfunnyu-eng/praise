@@ -255,6 +255,13 @@
     .sh-table thead th { position: sticky; top: 0; background: #fff1ea; z-index: 2; }
     .sh-table tbody th { position: sticky; left: 0; background: #fff8f3; z-index: 1; text-align: left; }
     .sh-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; max-height: 62vh; overflow: auto; }
+    .stu-table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+    .stu-table th { position: sticky; top: 0; background: #fff1ea; z-index: 1; padding: 6px; border: 1px solid #f0dccf; }
+    .stu-table td { border: 1px solid #eee3dc; padding: 0; }
+    .stu-table td:first-child { text-align: center; color: var(--text-muted); width: 34px; background: #fff8f3; }
+    .stu-table input, .stu-table select { width: 100%; box-sizing: border-box; border: 0; padding: 7px 8px; font: inherit; background: transparent; }
+    .stu-table input:focus, .stu-table select:focus { outline: 2px solid var(--primary); background: #f3faff; }
+    .stu-table tr.new td { background: #f1fbf5; }
     /* 하루 시간표 */
     .tl-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--border-color); border-radius: 12px; background: #fff; margin-bottom: 6px; flex-wrap: wrap; }
     .tl-row.now { border-color: #3fa77a; background: #effaf6; }
@@ -857,7 +864,19 @@
         <div class="form-group"><label>요일별 아침활동 미션 설정</label><div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;"><div>월: <input type="text" id="setting-m-mon" value="독서"></div><div>화: <input type="text" id="setting-m-tue" value="수학"></div><div>수: <input type="text" id="setting-m-wed" value="글쓰기"></div><div>목: <input type="text" id="setting-m-thu" value="영어"></div><div>금: <input type="text" id="setting-m-fri" value="청소"></div></div></div>
         <div class="form-group"><label>🎁 보상 도달 목표 점수</label><input type="number" id="setting-reward-target" min="1" value="30"></div>
         <div class="form-group"><label>쿠폰 종류 (쉼표로 구분)</label><input type="text" id="setting-coupons" value="자리이동권, 숙제면제권, 자유시간"></div>
-        <div class="form-group"><label>학생 명단 (이름:성별 엔터로 구분 - 예: 강민준:남)</label><textarea id="setting-students" rows="8"></textarea></div>
+        <div class="form-group"><label>👩‍🎓 학생 명단</label>
+          <div class="dnd-sub" style="margin-bottom:6px;">이름 칸을 고쳐도 <b>그 학생의 기록은 그대로 유지</b>됩니다(줄 단위로 인식). 줄을 <b>삭제</b>하거나 새 줄을 넣을 때만 학생이 지워지거나 새로 생깁니다. 엑셀에서 복사(Ctrl+C)한 칸들을 표에 <b>붙여넣기(Ctrl+V)</b> 해도 됩니다. 아래 [설정 저장]을 눌러야 반영됩니다.</div>
+          <div style="overflow:auto; max-height:420px; border:2px solid var(--border-color); border-radius:12px;">
+            <table id="stu-table" class="stu-table"><thead><tr><th>#</th><th>학년</th><th>반</th><th>번호</th><th>이름</th><th>성별</th><th></th></tr></thead><tbody id="stu-tbody"></tbody></table>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <button type="button" class="btn-action" style="padding:6px 12px;" onclick="stuAddRow()">+ 줄 추가</button>
+            <button type="button" class="btn-action" style="padding:6px 12px; background:#8b7bd8;" onclick="stuOpenPaste()">📋 엑셀에서 붙여넣기</button>
+            <button type="button" class="btn-action" style="padding:6px 12px; background:#4393c5;" onclick="stuNumberPrefix(true)">번호를 이름 앞에 붙이기</button>
+            <button type="button" class="btn-action" style="padding:6px 12px; background:#a3958c;" onclick="stuNumberPrefix(false)">이름 앞 번호 떼기</button>
+            <button type="button" class="btn-action" style="padding:6px 12px; background:#a3958c;" onclick="stuSortByNumber()">번호순 정렬</button>
+          </div>
+        </div>
         <div class="form-group"><label>📷 학생 사진 (사진을 넣으면 모든 메뉴의 이름 카드에 나옵니다 · 없으면 기본 그림) <span style="font-weight:600; color:var(--text-muted);">명단을 바꿨다면 먼저 아래 [설정 저장]을 누른 뒤 사진을 넣으세요.</span></label><div id="photo-manager"></div></div>
         <button class="btn-action" style="padding: 14px 24px; font-size: 1.05rem;" onclick="saveSettings()">설정 저장 및 동기화</button>
       </div>
@@ -3254,6 +3273,87 @@
         if(allRecords.length === 0) container.innerHTML = '<div style="color:var(--text-muted); font-size:0.95rem; text-align:center; padding:10px;">기록이 없습니다.</div>';
     }
 
+    // ---------- 학생 명단 표 (엑셀처럼 편집·붙여넣기). 줄마다 학생 id 를 들고 있어서 이름을 고쳐도 기록이 유지됨 ----------
+    let stuRows = [];
+    const STU_FIELDS = ['grade', 'cls', 'num', 'name', 'gender'];
+    function renderStudentTable() {
+      const tb = document.getElementById('stu-tbody'); if (!tb) return;
+      tb.innerHTML = stuRows.map((r, i) => '<tr class="' + (r.id ? '' : 'new') + '"><td>' + (i + 1) + '</td>' +
+        ['grade', 'cls', 'num', 'name'].map(f => '<td><input type="text" data-r="' + i + '" data-f="' + f + '" value="' + escapeHtml(r[f]) + '"' + (f === 'name' ? ' placeholder="이름"' : '') + '></td>').join('') +
+        '<td><select data-r="' + i + '" data-f="gender"><option value=""' + (r.gender ? '' : ' selected') + '></option><option value="남"' + (r.gender === '남' ? ' selected' : '') + '>남</option><option value="여"' + (r.gender === '여' ? ' selected' : '') + '>여</option></select></td>' +
+        '<td style="width:40px; text-align:center;"><button type="button" title="이 학생 삭제" style="border:0; background:none; cursor:pointer; color:#b42318; font-size:1.1rem;" onclick="stuDelRow(' + i + ')">✕</button></td></tr>').join('');
+      const t = document.getElementById('stu-table');
+      if (t && !t.dataset.bound) {
+        t.dataset.bound = '1';
+        t.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.r !== undefined) stuRows[Number(el.dataset.r)][el.dataset.f] = el.value; });
+        t.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.r !== undefined) { stuRows[Number(el.dataset.r)][el.dataset.f] = el.value; settingsDirty = true; } });
+        t.addEventListener('paste', e => {
+          const el = e.target; if (!el.dataset || el.dataset.r === undefined) return;
+          const text = (e.clipboardData || window.clipboardData).getData('text');
+          if (!/[\t\n]/.test(text.replace(/\n$/, ''))) return; // 한 칸 붙여넣기는 그대로
+          e.preventDefault(); stuPasteText(text, Number(el.dataset.r), STU_FIELDS.indexOf(el.dataset.f));
+        });
+      }
+    }
+    function stuAddRow() { stuRows.push({ id: null, grade: '', cls: '', num: '', name: '', gender: '' }); settingsDirty = true; renderStudentTable(); const inp = document.querySelector('#stu-tbody tr:last-child input[data-f="name"]'); if (inp) inp.focus(); }
+    function stuDelRow(i) { const r = stuRows[i]; if (r.id && !confirm('「' + r.name + '」 학생을 명단에서 뺍니다.\n[설정 저장]을 누르면 이 학생의 기록이 모두 삭제됩니다. 계속할까요?')) return; stuRows.splice(i, 1); settingsDirty = true; renderStudentTable(); }
+    const baseName = n => String(n || '').replace(/^\s*\d+\s*[.\-)번]?\s*/, '').trim();
+    function stuNumberPrefix(add) { stuRows.forEach(r => { const b = baseName(r.name) || r.name; r.name = add && r.num ? r.num + ' ' + b : b; }); settingsDirty = true; renderStudentTable(); }
+    function stuSortByNumber() { stuRows.sort((a, b) => (Number(a.grade) || 0) - (Number(b.grade) || 0) || (Number(a.cls) || 0) - (Number(b.cls) || 0) || (Number(a.num) || 0) - (Number(b.num) || 0)); settingsDirty = true; renderStudentTable(); }
+    function normGender(v) { v = String(v || '').trim(); return /^(남|남자|m|male|boy)$/i.test(v) ? '남' : /^(여|여자|f|female|girl)$/i.test(v) ? '여' : ''; }
+    // 붙여넣은 글자를 표로 나눠 넣기. 첫 줄에 '이름' 머리글이 있으면 머리글 기준, 없으면 시작 칸(또는 열 수)을 기준으로 채움
+    function stuParse(text, startCol) {
+      const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim() !== '');
+      let rows = lines.map(l => l.split('\t').map(c => c.trim()));
+      let map = null;
+      const head = rows[0] || [], labels = { '학년': 'grade', '반': 'cls', '번호': 'num', '이름': 'name', '성명': 'name', '성별': 'gender' };
+      if (head.some(c => labels[c] === 'name')) { map = head.map(c => labels[c] || null); rows = rows.slice(1); }
+      else {
+        const n = Math.max.apply(null, rows.map(r => r.length).concat([1]));
+        if (startCol !== undefined && startCol >= 0) map = Array.from({ length: n }, (_, j) => STU_FIELDS[startCol + j] || null);
+        else map = n >= 5 ? STU_FIELDS.slice(0, 5) : n === 4 ? ['cls', 'num', 'name', 'gender'] : n === 3 ? ['num', 'name', 'gender'] : n === 2 ? ['name', 'gender'] : ['name'];
+      }
+      return rows.map(r => { const o = { id: null, grade: '', cls: '', num: '', name: '', gender: '' }; r.forEach((c, j) => { if (map[j]) o[map[j]] = map[j] === 'gender' ? normGender(c) : c; }); return o; }).filter(o => o.name);
+    }
+    function stuPasteText(text, rowIdx, colIdx) {
+      const parsed = stuParse(text, colIdx);
+      parsed.forEach((p, k) => {
+        const r = stuRows[rowIdx + k];
+        if (r) STU_FIELDS.forEach(f => { if (p[f] !== '' || f === 'name') r[f] = p[f]; });   // 기존 줄에 덮어써도 id 는 유지
+        else stuRows.push(p);
+      });
+      settingsDirty = true; renderStudentTable();
+    }
+    function stuOpenPaste() {
+      const ov = document.createElement('div'); ov.className = 'pm-overlay';
+      ov.innerHTML = '<div class="pm-card" style="width:min(720px,100%);"><h3>📋 엑셀에서 붙여넣기</h3><div class="dnd-sub">엑셀에서 표를 드래그해 복사(Ctrl+C)한 뒤 아래에 붙여넣기(Ctrl+V) 하세요. 머리글(학년 반 번호 이름 성별)이 있으면 그대로 인식합니다. 머리글이 없으면 열이 5개: 학년·반·번호·이름·성별, 3개: 번호·이름·성별, 2개: 이름·성별입니다.</div><textarea rows="9" style="width:100%; box-sizing:border-box; margin-top:8px; font-size:1rem; padding:8px; border:2px solid var(--border-color); border-radius:12px;" placeholder="학년\t반\t번호\t이름\t성별"></textarea><div class="pm-btns"><button type="button" data-x="cancel">취소</button><button type="button" data-x="add" class="ok">맨 아래에 추가</button><button type="button" data-x="replace" style="background:#f59e0b; color:#fff;">이름이 같은 학생은 정보만 갱신 · 나머지는 추가</button></div></div>';
+      ov.addEventListener('click', e => {
+        const b = e.target.closest('[data-x]'); if (!b) return;
+        if (b.dataset.x === 'cancel') { ov.remove(); return; }
+        const parsed = stuParse(ov.querySelector('textarea').value);
+        if (!parsed.length) { alert('붙여넣은 내용에서 이름을 찾지 못했습니다.'); return; }
+        if (b.dataset.x === 'replace') parsed.forEach(p => { const r = stuRows.find(x => baseName(x.name) === baseName(p.name) || x.name === p.name); if (r) STU_FIELDS.forEach(f => { if (p[f] !== '' && f !== 'name') r[f] = p[f]; }); else stuRows.push(p); });
+        else parsed.forEach(p => stuRows.push(p));
+        settingsDirty = true; renderStudentTable(); ov.remove(); showToast('📋 ' + parsed.length + '줄을 넣었습니다. [설정 저장]을 눌러 주세요.');
+      });
+      document.body.appendChild(ov);
+    }
+    // 이름이 바뀌면 이름으로 저장된 자리 배치도 같이 바꿔 줌
+    function renameInSeats(oldName, newName) {
+      const fix = m => { if (m) Object.keys(m).forEach(k => { if (m[k] === oldName) m[k] = newName; }); };
+      if (config.seatLayout) fix(config.seatLayout.map);
+      (config.seatHistory || []).forEach(h => fix(h.map));
+      fix(currentSeatMap);
+      configDirty = true; markAsUnsaved(-999);
+    }
+    function validateStudentRows() {
+      const rows = stuRows.filter(r => String(r.name).trim()), seen = {};
+      for (const r of rows) { const n = String(r.name).trim(); if (seen[n]) return '이름이 같은 학생이 있습니다: ' + n + '\n번호나 구분 표시를 붙여 서로 다르게 해 주세요.'; seen[n] = true; }
+      if (!rows.length) return '학생이 한 명도 없습니다.';
+      const removed = students.filter(st => !rows.some(r => r.id === st.id));
+      if (removed.length && !confirm('명단에서 빠진 학생 ' + removed.length + '명(' + removed.map(s => s.name).join(', ') + ')의 기록이 모두 삭제됩니다. 계속할까요?')) return '__cancel__';
+      return '';
+    }
     function renderPhotoManager() {
       const box = document.getElementById('photo-manager'); if (!box) return;
       box.innerHTML = students.map(st => '<div class="photo-row">' + avatarHtml(st) + '<span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(st.name) + '</span>' +
@@ -3298,8 +3398,8 @@
       document.getElementById('setting-angel-reasons').value = (config.angelReasonList || []).join(', ');
       document.getElementById('setting-redcard-reasons').value = (config.redCardReasonList || []).join(', ');
 
-      const studentTextList = students.map(s => s.name + (s.gender ? ':' + s.gender : ''));
-      document.getElementById('setting-students').value = studentTextList.join('\n');
+      stuRows = students.map(s => ({ id: s.id, grade: s.grade || '', cls: s.cls || '', num: s.num || '', name: s.name, gender: s.gender || '' }));
+      renderStudentTable();
       renderPhotoManager();
 
       if (config.morningMissions) {
@@ -3334,23 +3434,16 @@
         fri: document.getElementById('setting-m-fri').value
       };
 
-      const rawLines = document.getElementById('setting-students').value.split('\n').map(s => s.trim()).filter(Boolean);
-      const uniqueNames = new Set();
       const newStudents = [];
-
-      rawLines.forEach((line, index) => {
-        const parts = line.split(':');
-        const name = parts[0].trim();
-        const gender = parts[1] ? parts[1].trim() : '';
-        if (!uniqueNames.has(name)) {
-            uniqueNames.add(name);
-            const existing = students.find(s => s.name === name);
-            if (existing) { 
-                existing.gender = gender;
-                newStudents.push(existing); 
-            } else {
-                newStudents.push({ id: Date.now() + index, name: name, gender: gender, speechCount: 0, roleDailyCheck: {}, morningDailyCheck: {}, angelCount: 0, coupons: {}, assignedRole1: '', assignedRole2: '', initialBoardLevel: 0, zeroWasteDailyCheck: {}, angelReasons: [], drawCountUsed: 0, homeworkCheck: {}, auto1DailyCheck: {}, auto2DailyCheck: {}, redCardCount: 0, redCardReasons: [], accumulatedPoints: 0, missionHistory: [], totalPraise: 0, totalRed: 0, rewardGauge: 0 });
-            }
+      stuRows.filter(r => String(r.name).trim()).forEach((r, index) => {
+        const name = String(r.name).trim(), existing = r.id ? students.find(s => s.id === r.id) : null;
+        if (existing) {
+          if (existing.name !== name) { renameInSeats(existing.name, name); existing.name = name; }
+          existing.gender = r.gender; existing.grade = String(r.grade).trim(); existing.cls = String(r.cls).trim(); existing.num = String(r.num).trim();
+          markAsUnsaved(existing.id); newStudents.push(existing);
+        } else {
+          const ns = { id: Date.now() + index, name: name, gender: r.gender, grade: String(r.grade).trim(), cls: String(r.cls).trim(), num: String(r.num).trim(), speechCount: 0, roleDailyCheck: {}, morningDailyCheck: {}, angelCount: 0, coupons: {}, assignedRole1: '', assignedRole2: '', initialBoardLevel: 0, zeroWasteDailyCheck: {}, angelReasons: [], drawCountUsed: 0, homeworkCheck: {}, auto1DailyCheck: {}, auto2DailyCheck: {}, redCardCount: 0, redCardReasons: [], accumulatedPoints: 0, missionHistory: [], totalPraise: 0, totalRed: 0, rewardGauge: 0 };
+          r.id = ns.id; newStudents.push(ns);
         }
       });
       students.forEach(old => { if (!newStudents.includes(old)) removedStudentIds.push(old.id); });
@@ -3363,6 +3456,8 @@
 
     function saveSettings() {
       if (!canSaveData()) return;
+      const problem = validateStudentRows();
+      if (problem) { if (problem !== '__cancel__') alert('⚠️ ' + problem); return; }
       settingsDirty = false;
       syncSettingsToMemory();
       setupTodayMission(); 
@@ -3378,7 +3473,7 @@
       if (confirm('🚨 정말로 학생들의 모든 칭찬 기록을 초기화하시겠습니까?')) {
         if (confirm('이 작업은 되돌릴 수 없습니다. 진행할까요?')) {
           students.forEach(st => {
-            st.speechCount = 0; st.roleDailyCheck = {}; st.morningDailyCheck = {}; st.angelCount = 0; st.coupons = {}; st.zeroWasteDailyCheck = {}; st.angelReasons = []; st.drawCountUsed = 0; st.homeworkCheck = {}; st.auto1DailyCheck = {}; st.auto2DailyCheck = {}; st.redCardCount = 0; st.redCardReasons = []; st.accumulatedPoints = 0; st.missionHistory = []; st.totalPraise = 0; st.totalRed = 0; st.rewardGauge = 0; st.deductedPoints = undefined;
+            st.speechCount = 0; st.roleDailyCheck = {}; st.morningDailyCheck = {}; st.angelCount = 0; st.coupons = {}; st.zeroWasteDailyCheck = {}; st.angelReasons = []; st.drawCountUsed = 0; st.homeworkCheck = {}; st.auto1DailyCheck = {}; st.auto2DailyCheck = {}; st.redCardCount = 0; st.redCardReasons = []; st.accumulatedPoints = 0; st.missionHistory = []; st.roleLog = []; st.totalPraise = 0; st.totalRed = 0; st.rewardGauge = 0; st.deductedPoints = undefined;
           });
           executeManualSave(true);
         }

@@ -14,7 +14,7 @@
 
   /* ---------- 1. 데이터 모양 맞추기 (Code.gs의 저장·읽기 규칙 그대로) ---------- */
   function studentToRow(st) {
-    var roleStr = JSON.stringify({ role1: st.assignedRole1 || '', role2: st.assignedRole2 || '', gender: st.gender || '', final: Number(st.finalRole) || 0, v2: Number(st.roleModel) === 2 ? 2 : 0, photo: st.photo || '', log: Array.isArray(st.roleLog) ? st.roleLog : [] });
+    var roleStr = JSON.stringify({ role1: st.assignedRole1 || '', role2: st.assignedRole2 || '', gender: st.gender || '', final: Number(st.finalRole) || 0, v2: Number(st.roleModel) === 2 ? 2 : 0, photo: st.photo || '', grade: st.grade || '', cls: st.cls || '', num: st.num || '', log: Array.isArray(st.roleLog) ? st.roleLog : [] });
     return [
       st.id, st.name, st.speechCount, JSON.stringify(st.roleDailyCheck || {}), JSON.stringify(st.morningDailyCheck || {}),
       st.angelCount, JSON.stringify(st.coupons || {}), roleStr, st.initialBoardLevel || 0,
@@ -26,13 +26,13 @@
   }
 
   function rowToStudent(row) {
-    var role1 = '', role2 = '', gender = '', finalRole = 0, roleModel = 0, photo = '', roleLog = [];
-    if (row[7]) { try { var r = JSON.parse(row[7]); role1 = r.role1 || ''; role2 = r.role2 || ''; gender = r.gender || ''; finalRole = Number(r.final) || 0; roleModel = Number(r.v2) === 2 ? 2 : 0; photo = typeof r.photo === 'string' ? r.photo : ''; roleLog = Array.isArray(r.log) ? r.log : []; } catch (e) { role1 = row[7]; } }
+    var role1 = '', role2 = '', gender = '', finalRole = 0, roleModel = 0, photo = '', roleLog = [], grade = '', cls = '', num = '';
+    if (row[7]) { try { var r = JSON.parse(row[7]); role1 = r.role1 || ''; role2 = r.role2 || ''; gender = r.gender || ''; finalRole = Number(r.final) || 0; roleModel = Number(r.v2) === 2 ? 2 : 0; photo = typeof r.photo === 'string' ? r.photo : ''; roleLog = Array.isArray(r.log) ? r.log : []; grade = String(r.grade || ''); cls = String(r.cls || ''); num = String(r.num || ''); } catch (e) { role1 = row[7]; } }
     return {
       id: row[0], name: row[1], speechCount: Number(row[2]) || 0,
       roleDailyCheck: row[3] ? JSON.parse(row[3]) : {}, morningDailyCheck: row[4] ? JSON.parse(row[4]) : {},
       angelCount: Number(row[5]) || 0, coupons: row[6] ? JSON.parse(row[6]) : {},
-      assignedRole1: role1, assignedRole2: role2, finalRole: finalRole, roleModel: roleModel, photo: photo, roleLog: roleLog, gender: gender, initialBoardLevel: Number(row[8]) || 0,
+      assignedRole1: role1, assignedRole2: role2, finalRole: finalRole, roleModel: roleModel, photo: photo, roleLog: roleLog, grade: grade, cls: cls, num: num, gender: gender, initialBoardLevel: Number(row[8]) || 0,
       zeroWasteDailyCheck: row[9] ? JSON.parse(row[9]) : {}, angelReasons: row[10] ? JSON.parse(row[10]) : [],
       drawCountUsed: Number(row[11]) || 0, homeworkCheck: row[12] ? JSON.parse(row[12]) : {},
       auto1DailyCheck: row[13] ? JSON.parse(row[13]) : {}, auto2DailyCheck: row[14] ? JSON.parse(row[14]) : {},
