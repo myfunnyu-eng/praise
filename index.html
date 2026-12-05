@@ -571,7 +571,7 @@
       <div class="sub-nav"><button id="subnav-check" class="active" onclick="switchRoleSubTab('check')">📅 일별 수행 체크</button><button id="subnav-recommend" onclick="switchRoleSubTab('recommend')">👏 친구 칭찬 추천</button><button id="subnav-assign" onclick="switchRoleSubTab('assign')">🎲 1인1역 배정</button></div>
       <div id="role-sub-check"><div class="section-header"><div class="section-title">📅 1인 1역 주간 수행 (1회당 🏆1개)</div></div><div id="role-check-student-grid" class="student-grid-5cols"></div></div>
       <div id="role-sub-recommend" style="display: none;"><div class="section-header"><div class="section-title">👏 친구 칭찬 추천 (다중 선택 가능)</div><button class="btn-action" style="background-color: #c46d4e;" onclick="applyBatchRecommendPraise()">✨ 선택한 학생 한꺼번에 칭찬주기 (+1)</button></div><div id="role-recommend-student-grid" class="student-grid-5cols"></div></div>
-      <div id="role-sub-assign" style="display: none;"><div class="section-header compact"><div class="section-title">🎲 1인 1역 역할 배정</div><div class="dnd-hint">왼쪽 역할을 끌어다 <b>희망</b> 칸에 놓으세요 · 같은 역할을 희망한 학생이 2명 이상이면 역할 카드의 <b>🎲 버튼</b>으로 가위바위보 결과를 고르면 <b>선택</b> 칸(최종 역할, 원패스 창에 표시)에 들어갑니다</div><button class="btn-action" style="background-color: #8bcfa3;" onclick="printRoleList()"><i class="fa-solid fa-print"></i> 1인 1역 명단 인쇄</button></div>
+      <div id="role-sub-assign" style="display: none;"><div class="section-header compact"><div class="section-title">🎲 1인 1역 역할 배정</div><div class="dnd-hint">왼쪽 역할을 끌어다 <b>희망</b> 칸에 놓으세요 · 같은 역할을 희망한 학생이 2명 이상이면 역할 카드의 <b>🎲 버튼</b>으로 가위바위보 결과를 고르면 <b>선택</b> 칸(최종 역할, 원패스 창에 표시)에 들어갑니다</div><button class="btn-action" style="background-color: #f59e0b;" onclick="confirmAllWishes()">✅ 희망대로 전체 확정</button><button class="btn-action" style="background-color: #8bcfa3;" onclick="printRoleList()"><i class="fa-solid fa-print"></i> 1인 1역 명단 인쇄</button></div>
         <div class="dnd-layout"><aside id="role-palette" class="dnd-palette"></aside><div id="role-assign-student-grid" class="ra-grid"></div></div></div>
     </div>
 
@@ -2527,6 +2527,20 @@
     }
     function roleSlotClick(stId, slotNo) { const a = armedFor('role'); if (a) assignRole(stId, slotNo, dragItem('role', a.idx).role); }
     function clearRole(e, stId, slotNo) { e.stopPropagation(); assignRole(stId, slotNo, ''); }
+    // 희망한 대로 한꺼번에 확정: 희망 칸의 역할이 선택 칸으로 이동. 같은 역할을 2명 이상 희망한 경우는 가위바위보가 필요하므로 그대로 둠
+    function confirmAllWishes() {
+      const wishers = students.filter(st => st.assignedRole2);
+      if (!wishers.length) { alert('희망 칸에 역할이 있는 학생이 없습니다.'); return; }
+      const count = {}; wishers.forEach(st => { count[st.assignedRole2] = (count[st.assignedRole2] || 0) + 1; });
+      const movable = wishers.filter(st => count[st.assignedRole2] === 1);
+      const tied = Object.keys(count).filter(r => count[r] > 1);
+      if (!movable.length) { alert('희망이 겹치는 역할만 남아 있습니다.\n역할 카드의 🎲 버튼으로 먼저 정해 주세요.\n\n겹친 역할: ' + tied.join(', ')); return; }
+      const msg = '희망한 대로 ' + movable.length + '명의 역할을 확정합니다. (희망 칸 → 선택 칸으로 이동)' + (tied.length ? '\n\n희망이 겹치는 역할은 그대로 둡니다. 🎲 버튼으로 따로 정해 주세요.\n겹친 역할: ' + tied.join(', ') : '') + '\n\n계속할까요?';
+      if (!confirm(msg)) return;
+      movable.forEach(st => { st.assignedRole1 = st.assignedRole2; st.assignedRole2 = ''; syncTodayMissionHistory(st); markAsUnsaved(st.id); });
+      renderRoleAssignTab(); renderRoleCheckTab(); renderRoleRecommendTab();
+      showToast('✅ ' + movable.length + '명 확정' + (tied.length ? ' · 겹침 ' + tied.join(', ') + ' 남음' : ''));
+    }
     // 같은 역할을 희망한 학생들 중에서 가위바위보로 이긴 학생을 골라 '선택(확정)' 칸에 넣는 창
     function openRoleDecide(idx) {
       const role = sortedRoles()[idx]; if (!role) return;
