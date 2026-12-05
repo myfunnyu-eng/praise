@@ -242,6 +242,14 @@
     .photo-row .av { width: 2.4em; height: 2.4em; margin: 0; }
     .photo-row button { border: 0; border-radius: 8px; padding: 5px 10px; font-weight: 800; cursor: pointer; background: #e5f3fe; color: #1d6fb8; }
     #photo-manager { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+    .rh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+    .rh-card { background: #fff; border: 2px solid var(--border-color); border-radius: 18px; padding: 12px 14px; }
+    .rh-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 900; font-size: 1.25rem; }
+    .rh-bar { height: 10px; background: #eef2f6; border-radius: 99px; overflow: hidden; margin: 6px 0 8px; }
+    .rh-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #79dec1, #3fa77a); }
+    .rh-role { border-top: 1px dashed #d7dde4; padding: 7px 0 2px; font-size: .92rem; line-height: 1.45; }
+    .rh-role b { font-size: 1rem; } .rh-role .pct { float: right; font-weight: 900; color: #1d8f6a; }
+    .rh-role small { color: var(--text-muted); font-weight: 700; display: block; }
     /* 하루 시간표 */
     .tl-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--border-color); border-radius: 12px; background: #fff; margin-bottom: 6px; flex-wrap: wrap; }
     .tl-row.now { border-color: #3fa77a; background: #effaf6; }
@@ -568,9 +576,10 @@
     <div id="tab-zerowaste" class="tab-content"><div class="section-header"><div class="section-title">🍽 잔반 ZERO (1회당 🏆1개)</div></div><div id="zerowaste-student-grid" class="student-grid-5cols"></div></div>
     
     <div id="tab-role" class="tab-content">
-      <div class="sub-nav"><button id="subnav-check" class="active" onclick="switchRoleSubTab('check')">📅 일별 수행 체크</button><button id="subnav-recommend" onclick="switchRoleSubTab('recommend')">👏 친구 칭찬 추천</button><button id="subnav-assign" onclick="switchRoleSubTab('assign')">🎲 1인1역 배정</button></div>
+      <div class="sub-nav"><button id="subnav-check" class="active" onclick="switchRoleSubTab('check')">📅 일별 수행 체크</button><button id="subnav-recommend" onclick="switchRoleSubTab('recommend')">👏 친구 칭찬 추천</button><button id="subnav-assign" onclick="switchRoleSubTab('assign')">🎲 1인1역 배정</button><button id="subnav-history" onclick="switchRoleSubTab('history')">📒 누가기록</button></div>
       <div id="role-sub-check"><div class="section-header"><div class="section-title">📅 1인 1역 주간 수행 (1회당 🏆1개)</div></div><div id="role-check-student-grid" class="student-grid-5cols"></div></div>
       <div id="role-sub-recommend" style="display: none;"><div class="section-header"><div class="section-title">👏 친구 칭찬 추천 (다중 선택 가능)</div><button class="btn-action" style="background-color: #c46d4e;" onclick="applyBatchRecommendPraise()">✨ 선택한 학생 한꺼번에 칭찬주기 (+1)</button></div><div id="role-recommend-student-grid" class="student-grid-5cols"></div></div>
+      <div id="role-sub-history" style="display: none;"><div class="section-header compact"><div class="section-title">📒 1인 1역 누가기록</div><div class="dnd-hint"><b>셀프체크 성실도</b> = 역할을 맡은 기간 중 셀프체크한 날 ÷ 수업한 날 · 친구 칭찬을 받으면 1회당 +5%p (최대 100%) · 수업한 날은 학급에서 1인 1역 체크가 한 번이라도 있었던 날입니다.</div></div><div id="role-history-grid" class="rh-grid"></div></div>
       <div id="role-sub-assign" style="display: none;"><div class="section-header compact"><div class="section-title">🎲 1인 1역 역할 배정</div><div class="dnd-hint">왼쪽 역할을 끌어다 <b>희망</b> 칸에 놓으세요 · 같은 역할을 희망한 학생이 2명 이상이면 역할 카드의 <b>🎲 버튼</b>으로 가위바위보 결과를 고르면 <b>선택</b> 칸(최종 역할, 원패스 창에 표시)에 들어갑니다</div><button class="btn-action" style="background-color: #f59e0b;" onclick="confirmAllWishes()">✅ 희망대로 전체 확정</button><button class="btn-action" style="background-color: #8bcfa3;" onclick="printRoleList()"><i class="fa-solid fa-print"></i> 1인 1역 명단 인쇄</button></div>
         <div class="dnd-layout"><aside id="role-palette" class="dnd-palette"></aside><div id="role-assign-student-grid" class="ra-grid"></div></div></div>
     </div>
@@ -1151,7 +1160,57 @@
     //  - 체크 ON  → 오늘 기록이 정확히 1개
     //  - 체크 OFF → 오늘 기록이 0개 (마감 여부와 상관없이 제거)
     //  - 중복/고아 기록은 자동 정리
+    // 누가기록: 학생의 선택(확정) 역할이 바뀔 때마다 기간을 기록 (to 는 끝난 날짜, 그 날은 포함하지 않음)
+    function trackRoleLog(st) {
+      if (!st.roleLog) st.roleLog = [];
+      const cur = st.assignedRole1 || '', last = st.roleLog[st.roleLog.length - 1], open = last && !last.to ? last : null;
+      if (open ? open.role === cur : !cur) return;
+      const today = getLocalTodayStr();
+      if (open) { if (open.from >= today) st.roleLog.pop(); else open.to = today; }
+      if (cur) {
+        // 이미 남아 있는 수행 기록이 있으면 그 첫 날부터 이 역할을 맡은 것으로 봄
+        const dates = (st.missionHistory || []).filter(h => h.category === '1인 1역' && h.title === cur).map(h => h.date).sort();
+        const prevEnd = st.roleLog.length ? (st.roleLog[st.roleLog.length - 1].to || '') : '';
+        const from = dates.length && dates[0] < today && dates[0] >= prevEnd ? dates[0] : today;
+        st.roleLog.push({ role: cur, from: from, to: '' });
+      }
+      markAsUnsaved(st.id);
+    }
+    function weekdayCount(days, from, to) { return days.filter(d => d >= from && (!to || d < to)).length; }
+    function roleHistoryStats(st, classDays) {
+      const log = st.roleLog || [], hist = (st.missionHistory || []).filter(h => h.category === '1인 1역' && h.title && h.title !== '미배정');
+      const roles = []; log.forEach(l => { if (roles.indexOf(l.role) === -1) roles.push(l.role); }); hist.forEach(h => { if (roles.indexOf(h.title) === -1) roles.push(h.title); });
+      const praise = (st.angelReasons || []).filter(r => r.reason === '친구 추천 칭찬').map(r => r.date);
+      let sumC = 0, sumE = 0, sumP = 0;
+      const rows = roles.map(role => {
+        const segs = log.filter(l => l.role === role);
+        const inSeg = d => segs.some(l => d >= l.from && (!l.to || d < l.to));
+        const days = Array.from(new Set(hist.filter(h => h.title === role && (!segs.length || inSeg(h.date))).map(h => h.date)));
+        const expected = segs.length ? Math.max(days.length, segs.reduce((n, l) => n + weekdayCount(classDays, l.from, l.to), 0)) : null;
+        const praised = segs.length ? praise.filter(inSeg).length : 0;
+        const pct = expected ? Math.round(100 * days.length / expected) : null;
+        if (expected) { sumC += days.length; sumE += expected; sumP += praised; }
+        const first = segs.length ? segs[0].from : (days.slice().sort()[0] || ''), lastSeg = segs[segs.length - 1];
+        return { role: role, checks: days.length, expected: expected, pct: pct, praised: praised, score: pct === null ? null : Math.min(100, pct + 5 * praised), from: first, to: lastSeg ? lastSeg.to : (days.slice().sort().pop() || ''), now: !!(lastSeg && !lastSeg.to) };
+      });
+      const rawPct = sumE ? Math.round(100 * sumC / sumE) : null;
+      return { rows: rows, pct: rawPct, praised: sumP, score: rawPct === null ? null : Math.min(100, rawPct + 5 * sumP) };
+    }
+    function renderRoleHistoryTab() {
+      const grid = document.getElementById('role-history-grid'); if (!grid) return;
+      const classDays = Array.from(new Set([].concat(...students.map(st => (st.missionHistory || []).filter(h => h.category === '1인 1역').map(h => h.date))))).sort();
+      const md = d => d ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) : '';
+      grid.innerHTML = students.map(st => {
+        const r = roleHistoryStats(st, classDays);
+        const rows = r.rows.length ? r.rows.slice().reverse().map(x => '<div class="rh-role"><b>' + escapeHtml(x.role) + '</b>' + (x.now ? ' <span class="ra-final-tag">지금</span>' : '') + (x.score === null ? '' : '<span class="pct">' + x.score + '%</span>') +
+          '<small>' + (x.from ? md(x.from) + ' ~ ' + (x.now ? '지금' : md(x.to)) : '기간 기록 없음') + ' · 셀프체크 ' + x.checks + (x.expected ? '/' + x.expected + '일 (' + x.pct + '%)' : '회') + (x.praised ? ' · 👏 친구 칭찬 ' + x.praised + '회' : '') + '</small></div>').join('') : '<div class="rh-role" style="color:var(--text-muted);">아직 기록된 역할이 없습니다.</div>';
+        return '<div class="rh-card"><div class="rh-head"><span>' + avatarHtml(st) + escapeHtml(st.name) + '</span><span style="color:#1d8f6a;">' + (r.score === null ? '-' : r.score + '%') + '</span></div>' +
+          '<div class="rh-bar"><i style="width:' + (r.score || 0) + '%"></i></div>' +
+          (r.score === null ? '' : '<div class="dnd-sub" style="margin-bottom:4px;">셀프체크 ' + r.pct + '%' + (r.praised ? ' + 👏 ' + r.praised + '회' : '') + ' → 성실도 ' + r.score + '%</div>') + rows + '</div>';
+      }).join('');
+    }
     function syncTodayMissionHistory(st) {
+      trackRoleLog(st);
       if (!st.missionHistory) st.missionHistory = [];
       const todayStr = getLocalTodayStr();
       const todayKey = getTodayKey();
@@ -1663,7 +1722,7 @@
       const introAuto2 = document.querySelector('.intro-title-auto2');
       if (introAuto2) introAuto2.innerHTML = '❤ ' + config.autoMission2Name;
 
-      const list = [renderOnePassTab, renderSpeechTab, renderRoleAssignTab, renderRoleCheckTab, renderRoleRecommendTab,
+      const list = [renderOnePassTab, renderSpeechTab, renderRoleAssignTab, renderRoleCheckTab, renderRoleRecommendTab, renderRoleHistoryTab,
        renderMorningTab, renderHomeworkTab, renderZeroWasteTab, renderAuto1Tab, renderAuto2Tab,
        renderRedCardTab, renderAngelTab, renderStatsTab, renderCouponTab];
       // 다른 기기 변경으로 다시 그릴 때, 선생님이 고치고 있는 설정 칸은 덮어쓰지 않음
@@ -2495,7 +2554,7 @@
 
     function switchRoleSubTab(subName) {
       document.querySelectorAll('#tab-role .sub-nav button').forEach(b => b.classList.remove('active')); document.getElementById('subnav-' + subName).classList.add('active');
-      document.getElementById('role-sub-check').style.display = subName === 'check' ? 'block' : 'none'; document.getElementById('role-sub-recommend').style.display = subName === 'recommend' ? 'block' : 'none'; document.getElementById('role-sub-assign').style.display = subName === 'assign' ? 'block' : 'none';
+      document.getElementById('role-sub-check').style.display = subName === 'check' ? 'block' : 'none'; document.getElementById('role-sub-recommend').style.display = subName === 'recommend' ? 'block' : 'none'; document.getElementById('role-sub-assign').style.display = subName === 'assign' ? 'block' : 'none'; document.getElementById('role-sub-history').style.display = subName === 'history' ? 'block' : 'none'; if (subName === 'history') renderRoleHistoryTab();
     }
 
     // 1인1역 배정: 왼쪽 역할 이름표를 끌어 선택(확정)·희망 칸에 놓기. 선택 칸의 역할이 최종 역할(원패스 창에 표시)
