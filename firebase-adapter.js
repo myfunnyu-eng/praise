@@ -596,6 +596,52 @@
     });
   }
 
+  /* ---------- 학년도 보관함: 한 학년도 전체(exportAll 내용)를 classroom/archive/years/<이름>/parts 에 나눠 저장 ---------- */
+  function archiveName(label) {
+    var name = String(label || '').trim().replace(/[\/\\.#$\[\]]/g, '-').slice(0, 40);
+    if (!name || name === '.' || name === '..') throw new Error('보관할 이름을 적어 주세요. 예: 2026학년도');
+    return name;
+  }
+  function archiveRef(name) { return fb.store.doc(fb.db, 'classroom', 'archive', 'years', name); }
+  function archivePartsRef(name) { return fb.store.collection(fb.db, 'classroom', 'archive', 'years', name, 'parts'); }
+  function archiveSave(label) {
+    var name = archiveName(label);
+    return inOrder(async function () {
+      var state = await readState();
+      var file = { app: 'praise-oreum', format: 1, exportedAt: new Date().toISOString(), students: state.students, config: state.config, timer: await readTimer(), log: await readLog() };
+      var text = JSON.stringify(file), parts = splitText(text);
+      if (parts.length > 400) throw new Error('보관할 데이터가 너무 큽니다.');
+      var old = await withTimeout(fb.store.getDocsFromServer(archivePartsRef(name)));
+      var batch = fb.store.writeBatch(fb.db);
+      parts.forEach(function (data, k) { batch.set(fb.store.doc(fb.db, 'classroom', 'archive', 'years', name, 'parts', 'p' + k), { k: k, data: data }); });
+      old.docs.forEach(function (d) { if (Number(d.id.slice(1)) >= parts.length) batch.delete(d.ref); });
+      batch.set(archiveRef(name), { label: name, savedAt: new Date().toISOString(), n: parts.length, students: file.students.length,
+        records: file.students.reduce(function (n, s) { return n + ((s.missionHistory || []).length); }, 0), size: text.length });
+      await batch.commit();
+      var back = await archiveReadRaw(name);
+      if (back !== text) throw new Error('보관한 뒤 다시 확인했더니 내용이 다릅니다. 다시 시도해 주세요. (현재 데이터는 그대로입니다)');
+      return { label: name, students: file.students.length };
+    });
+  }
+  async function archiveReadRaw(name) {
+    var snap = await withTimeout(fb.store.getDocsFromServer(archivePartsRef(name)));
+    return snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return a.k - b.k; }).map(function (p) { return p.data; }).join('');
+  }
+  function archiveList() {
+    return inOrder(async function () {
+      var snap = await withTimeout(fb.store.getDocsFromServer(fb.store.collection(fb.db, 'classroom', 'archive', 'years')));
+      return snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return String(b.savedAt).localeCompare(String(a.savedAt)); });
+    });
+  }
+  function archiveRead(label) {
+    var name = archiveName(label);
+    return inOrder(async function () {
+      var text = await archiveReadRaw(name);
+      if (!text) throw new Error('보관된 내용을 찾지 못했습니다.');
+      var file = JSON.parse(text); checkFile(file); return file;
+    });
+  }
+
   // 처음 시작할 때 (예전 Code.gs가 만들던 예시 명단과 기본 설정)
   function newClassFile() {
     var names = ['강민준', '김서연', '박도윤', '이지우', '최하은', '정현우', '조수아', '윤건우', '임서윤', '한지호', '오유진', '서준혁', '신예은', '권민재', '황수빈', '송태양', '전하린', '홍성민', '유채원', '고동현'];
@@ -615,7 +661,7 @@
   }
 
   var api = window.PraiseDB = {
-    userEmail: '', ready: ready, merge3: merge3, same: same, onRemote: null, exportAll: exportAll, checkFile: checkFile, importAll: importAll, newClassFile: newClassFile,
+    userEmail: '', ready: ready, merge3: merge3, same: same, onRemote: null, exportAll: exportAll, checkFile: checkFile, importAll: importAll, newClassFile: newClassFile, archiveSave: archiveSave, archiveList: archiveList, archiveRead: archiveRead,
     signOut: function () { return fb.authApi.signOut(fb.auth); }
   };
 

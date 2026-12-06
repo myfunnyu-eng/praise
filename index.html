@@ -96,6 +96,7 @@
     /* 💡 게이지 채운 카드 (따뜻한 노란색/민트색 믹스) */
     .card-ready { border: 3px solid var(--accent-green) !important; background-color: #f2fcf9 !important; box-shadow: 0 8px 24px rgba(121, 222, 193, 0.3) !important; }
 
+    .student-name, .rb-name, .ra-name { white-space: nowrap; max-width: 100%; overflow: hidden; }
     .student-name { font-size: 1.6rem; font-weight: 900; color: var(--text-main); line-height: 1.2; margin-top: 4px; letter-spacing: -0.5px; }
     .progress-boxes { display: flex; gap: 6px; margin-top: 4px; }
     .box { width: 24px; height: 24px; border-radius: 8px; border: 2px solid #d1d5db; background-color: #f9fafb; }
@@ -827,6 +828,7 @@
          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
              <button class="btn-action" style="background-color: #6c9bd1; color:#fff;" onclick="installShortcut()"><i class="fa-solid fa-desktop"></i> 바탕화면에 바로가기 만들기</button>
              <button class="btn-action" style="background-color: #8bcfa3; color:#fff;" onclick="window.open('data.html', '_blank')"><i class="fa-solid fa-database"></i> 데이터 관리 (백업·복원)</button>
+             <button class="btn-action" style="background-color: #8b7bd8; color:#fff;" onclick="openYearVault()"><i class="fa-solid fa-box-archive"></i> 학년도 보관함 (새 학년도 시작)</button>
              <button class="btn-action" style="background-color: var(--accent-red);" onclick="resetAllData()"><i class="fa-solid fa-trash-can"></i> 전체 데이터 초기화</button>
          </div>
       </div>
@@ -875,6 +877,7 @@
             <button type="button" class="btn-action" style="padding:6px 12px; background:#4393c5;" onclick="stuNumberPrefix(true)">번호를 이름 앞에 붙이기</button>
             <button type="button" class="btn-action" style="padding:6px 12px; background:#a3958c;" onclick="stuNumberPrefix(false)">이름 앞 번호 떼기</button>
             <button type="button" class="btn-action" style="padding:6px 12px; background:#a3958c;" onclick="stuSortByNumber()">번호순 정렬</button>
+            <button type="button" class="btn-action" style="padding:6px 12px; background:#e5484d;" onclick="stuClearAll()">명단 전체 비우기</button>
           </div>
         </div>
         <div class="form-group"><label>📷 학생 사진 (사진을 넣으면 모든 메뉴의 이름 카드에 나옵니다 · 없으면 기본 그림) <span style="font-weight:600; color:var(--text-muted);">명단을 바꿨다면 먼저 아래 [설정 저장]을 누른 뒤 사진을 넣으세요.</span></label><div id="photo-manager"></div></div>
@@ -3295,6 +3298,98 @@
         });
       }
     }
+    // ---------- 이름 카드 글자 크기 자동 맞춤 (번호를 붙여 이름이 길어져도 한 줄에 들어가도록 작게) ----------
+    function fitNames() {
+      document.querySelectorAll('.student-name, .rb-name, .ra-name').forEach(el => {
+        if (!el.offsetParent) return;
+        el.style.removeProperty('font-size'); el.style.removeProperty('white-space');
+        const box = getComputedStyle(el).display === 'inline' ? el.parentElement : el;
+        const lim = () => box.clientWidth - (box === el ? 0 : 8);
+        let size = parseFloat(getComputedStyle(el).fontSize), guard = 40;
+        const floor = Math.max(15, size * 0.62);
+        while (el.scrollWidth > lim() + 1 && size > floor && guard--) { size -= 1; el.style.setProperty('font-size', size + 'px', 'important'); }
+        // 그래도 안 들어가면 글자를 너무 줄이지 않고 다음 줄로 내려 보냄
+        if (el.scrollWidth > lim() + 1) { el.style.setProperty('white-space', 'normal', 'important'); el.style.setProperty('overflow-wrap', 'anywhere', 'important'); }
+      });
+    }
+    let fitTimer = 0; const fitSoon = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitNames, 40); };
+    new MutationObserver(fitSoon).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', fitSoon);
+    setInterval(fitNames, 3000); // 탭을 바꿔 화면에 나타난 카드도 맞춤
+    // ---------- 학년도 보관함 ----------
+    function schoolYearLabel() { const d = new Date(); return (d.getMonth() < 2 ? d.getFullYear() - 1 : d.getFullYear()) + '학년도'; }
+    function vaultModal(html) { const ov = document.createElement('div'); ov.className = 'pm-overlay'; ov.innerHTML = '<div class="pm-card" style="width:min(900px,100%);">' + html + '</div>'; document.body.appendChild(ov); return ov; }
+    async function openYearVault() {
+      if (typeof PraiseDB === 'undefined') { alert('이 화면에서는 보관함을 쓸 수 없습니다.'); return; }
+      const ov = vaultModal('<h3>📦 학년도 보관함</h3><div class="dnd-sub">불러오는 중…</div>');
+      let list = [];
+      try { list = await PraiseDB.archiveList(); } catch (e) { ov.querySelector('.dnd-sub').textContent = '불러오지 못했습니다: ' + e.message; ov.insertAdjacentHTML('beforeend', ''); }
+      const row = a => '<tr><td><b>' + escapeHtml(a.label) + '</b></td><td>' + new Date(a.savedAt).toLocaleDateString('ko-KR') + '</td><td>학생 ' + a.students + '명 · 기록 ' + a.records + '건</td><td><button type="button" class="rb-clear-sel" data-v="' + escapeHtml(a.label) + '">보기</button> <button type="button" class="rb-clear-sel" data-d="' + escapeHtml(a.label) + '">파일로 받기</button></td></tr>';
+      ov.querySelector('.pm-card').innerHTML = '<h3>📦 학년도 보관함</h3><div class="dnd-sub">보관한 지난 학년도는 앱 속도에 영향을 주지 않으며, 여기서 언제든 <b>읽기 전용</b>으로 볼 수 있습니다.</div>' +
+        '<table class="sh-table" style="width:100%; margin:10px 0;"><thead><tr><th>학년도</th><th>보관한 날</th><th>내용</th><th></th></tr></thead><tbody>' + (list.length ? list.map(row).join('') : '<tr><td colspan="4" style="opacity:.6;">아직 보관된 학년도가 없습니다.</td></tr>') + '</tbody></table>' +
+        '<div style="background:#fff8f3; border:2px solid #fbd9c9; border-radius:14px; padding:12px;"><b>🌱 새 학년도 시작</b><div class="dnd-sub" style="margin:4px 0 8px;">① 지금 학년도 전체를 보관함에 저장하고 ② 학생 기록·사진·자리·짝 기록·누가기록·일별 로그를 비웁니다. 설정(역할·사유·쿠폰·타이머·시간표·비밀번호)은 그대로 이어받고, 학생 이름은 남겨 두니 설정에서 새 명단으로 바꿔 주세요.</div>' +
+        '<input type="text" id="vault-label" value="' + schoolYearLabel() + '" style="width:160px; padding:8px; border:2px solid var(--border-color); border-radius:10px; font-weight:800;"> <button type="button" class="rb-apply red" style="border:0; border-radius:12px; padding:9px 16px; background:#8b7bd8; color:#fff; font-weight:900; cursor:pointer;" data-start="1">보관하고 새 학년도 시작</button> <button type="button" class="rb-clear-sel" data-only="1">보관만 하기(기록은 그대로)</button></div>' +
+        '<div class="pm-btns"><button type="button" data-x="close">닫기</button></div>';
+      ov.onclick = async e => {
+        if (e.target === ov || e.target.closest('[data-x]')) { ov.remove(); return; }
+        const v = e.target.closest('[data-v]'), d = e.target.closest('[data-d]'), st = e.target.closest('[data-start]'), only = e.target.closest('[data-only]');
+        try {
+          if (v) { const f = await PraiseDB.archiveRead(v.dataset.v); showArchivedYear(v.dataset.v, f); }
+          else if (d) { const f = await PraiseDB.archiveRead(d.dataset.d); downloadJsonFile(f, d.dataset.d); }
+          else if (st || only) await vaultArchive(ov.querySelector('#vault-label').value, !!st, ov);
+        } catch (err) { alert('⚠️ ' + err.message); }
+      };
+    }
+    function downloadJsonFile(data, label) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+      a.download = '칭찬오름밭_' + label + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    async function vaultArchive(label, startNew, ov) {
+      label = String(label || '').trim(); if (!label) { alert('학년도 이름을 적어 주세요.'); return; }
+      if (!canSaveData()) return;
+      if (hasUnsaved()) { const ok = await flushSaves(); if (!ok || hasUnsaved()) { alert('아직 저장되지 않은 변경이 있습니다. 저장이 끝난 뒤 다시 눌러 주세요.'); return; } }
+      let exists = false; try { exists = (await PraiseDB.archiveList()).some(a => a.label === label); } catch (e) {}
+      if (exists && !confirm('「' + label + '」 이름으로 이미 보관된 내용이 있습니다. 덮어쓸까요?')) return;
+      if (startNew && !confirm('「' + label + '」으로 보관한 뒤 현재 학생 기록을 모두 비웁니다.\n보관이 확인된 경우에만 비웁니다. 계속할까요?')) return;
+      ov.querySelector('.pm-card').insertAdjacentHTML('afterbegin', '<div class="dnd-sub" style="background:#fff7e8; padding:8px; border-radius:10px;">⏳ 보관하는 중… 창을 닫지 마세요.</div>');
+      const r = await PraiseDB.archiveSave(label);
+      if (!startNew) { ov.remove(); showToast('✅ 「' + r.label + '」 보관 완료 (학생 ' + r.students + '명)'); return; }
+      const file = await PraiseDB.exportAll();
+      file.students.forEach(st => { Object.keys(st).forEach(k => { if (['id', 'name', 'gender'].includes(k)) return; delete st[k]; }); });
+      file.log = [];
+      const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; if (c.activeMenus) c.activeMenus.guideEvents = '';
+      await PraiseDB.importAll(file);
+      alert('✅ 「' + r.label + '」을 보관하고 새 학년도를 시작했습니다.\n설정 탭의 학생 명단을 새 학생들로 바꿔 주세요. (명단 전체 비우기 → 엑셀 붙여넣기 → 설정 저장)');
+      reloadApp();
+    }
+    function reloadApp() { location.reload(); }
+    // 보관된 학년도 읽기 전용 보기
+    function showArchivedYear(label, f) {
+      const stu = f.students || [];
+      const cnt = (st, cat) => (st.missionHistory || []).filter(h => h.category === cat).length;
+      const days = Array.from(new Set([].concat(...stu.map(st => (st.missionHistory || []).filter(h => h.category === '1인 1역').map(h => h.date))))).sort();
+      const ov = vaultModal('');
+      const draw = sel => {
+        const st = sel === undefined ? null : stu[sel];
+        let body;
+        if (!st) body = '<div style="overflow:auto; max-height:60vh;"><table class="sh-table" style="width:100%;"><thead><tr><th>학생</th><th>칭찬(천사)</th><th>레드카드</th><th>발표</th><th>미션 기록</th><th>1인1역(성실도)</th></tr></thead><tbody>' + stu.map((s, i) => {
+          const h = roleHistoryStats(s, days);
+          return '<tr><th><a href="#" data-i="' + i + '">' + escapeHtml(s.name) + '</a></th><td>' + (s.angelReasons || []).length + '</td><td>' + (s.redCardReasons || []).length + '</td><td>' + (s.speechCount || 0) + '</td><td>' + (s.missionHistory || []).length + '</td><td>' + (h.score === null ? '-' : h.score + '%') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+        else {
+          const h = roleHistoryStats(st, days), md = d => d ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) : '';
+          const list = (arr, fn) => arr.length ? arr.slice().reverse().map(fn).join('') : '<div class="dnd-sub">없음</div>';
+          body = '<div style="max-height:62vh; overflow:auto;"><button type="button" class="rb-clear-sel" data-back="1">← 목록</button><h3>' + escapeHtml(st.name) + '</h3>' +
+            '<b>1인 1역</b>' + (h.rows.length ? h.rows.slice().reverse().map(x => '<div class="rh-role"><b>' + escapeHtml(x.role) + '</b>' + (x.score === null ? '' : '<span class="pct">' + x.score + '%</span>') + '<small>' + (x.from ? md(x.from) + ' ~ ' + md(x.to) + ' · ' : '') + '셀프체크 ' + x.checks + (x.expected ? '/' + x.expected + '일' : '회') + (x.praised ? ' · 👏 ' + x.praised : '') + '</small></div>').join('') : '<div class="dnd-sub">기록 없음</div>') +
+            '<b>😇 천사 칭찬</b>' + list(st.angelReasons || [], r => '<div class="rh-role">' + escapeHtml(r.date || '') + ' · ' + escapeHtml(r.reason || '') + '</div>') +
+            '<b>🚨 레드카드</b>' + list(st.redCardReasons || [], r => '<div class="rh-role">' + escapeHtml(r.date || '') + ' · ' + escapeHtml(r.reason || '') + '</div>') + '</div>';
+        }
+        ov.querySelector('.pm-card').innerHTML = '<h3>📖 ' + escapeHtml(label) + ' <span class="dnd-sub">(읽기 전용 · 학생 ' + stu.length + '명)</span></h3>' + body + '<div class="pm-btns"><button type="button" data-x="close">닫기</button></div>';
+      };
+      draw();
+      ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) { ov.remove(); return; } const a = e.target.closest('[data-i]'); if (a) { e.preventDefault(); draw(Number(a.dataset.i)); } if (e.target.closest('[data-back]')) draw(); };
+    }
+    function stuClearAll() { if (!confirm('표의 모든 줄을 지웁니다. (새 명단을 붙여넣을 때 쓰세요)\n[설정 저장]을 누르기 전에는 실제 기록이 지워지지 않습니다. 계속할까요?')) return; stuRows = []; settingsDirty = true; renderStudentTable(); }
     function stuAddRow() { stuRows.push({ id: null, grade: '', cls: '', num: '', name: '', gender: '' }); settingsDirty = true; renderStudentTable(); const inp = document.querySelector('#stu-tbody tr:last-child input[data-f="name"]'); if (inp) inp.focus(); }
     function stuDelRow(i) { const r = stuRows[i]; if (r.id && !confirm('「' + r.name + '」 학생을 명단에서 뺍니다.\n[설정 저장]을 누르면 이 학생의 기록이 모두 삭제됩니다. 계속할까요?')) return; stuRows.splice(i, 1); settingsDirty = true; renderStudentTable(); }
     const baseName = n => String(n || '').replace(/^\s*\d+\s*[.\-)번]?\s*/, '').trim();
@@ -3349,7 +3444,7 @@
     function validateStudentRows() {
       const rows = stuRows.filter(r => String(r.name).trim()), seen = {};
       for (const r of rows) { const n = String(r.name).trim(); if (seen[n]) return '이름이 같은 학생이 있습니다: ' + n + '\n번호나 구분 표시를 붙여 서로 다르게 해 주세요.'; seen[n] = true; }
-      if (!rows.length) return '학생이 한 명도 없습니다.';
+      if (!rows.length) return '학생이 한 명도 없습니다. 새 명단을 붙여넣은 뒤 저장해 주세요.';
       const removed = students.filter(st => !rows.some(r => r.id === st.id));
       if (removed.length && !confirm('명단에서 빠진 학생 ' + removed.length + '명(' + removed.map(s => s.name).join(', ') + ')의 기록이 모두 삭제됩니다. 계속할까요?')) return '__cancel__';
       return '';
