@@ -102,7 +102,11 @@
     /* 💡 게이지 채운 카드 (따뜻한 노란색/민트색 믹스) */
     .card-ready { border: 3px solid var(--accent-green) !important; background-color: #f2fcf9 !important; box-shadow: 0 8px 24px rgba(121, 222, 193, 0.3) !important; }
 
-    .student-name, .rb-name, .ra-name { white-space: nowrap; max-width: 100%; overflow: hidden; }
+    .student-name, .rb-name, .ra-name { display: flex !important; align-items: center; justify-content: center; gap: 2px; max-width: 100%; min-width: 0; white-space: normal !important; overflow: visible !important; }
+    .rb-name, .ra-name { justify-content: flex-start; }
+    .nm-box { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; min-width: 0; }
+    .nm-no { font-size: .58em; font-weight: 800; color: var(--text-muted); letter-spacing: 0; }
+    .nm-nm { white-space: nowrap; }
     .student-name { font-size: 1.6rem; font-weight: 900; color: var(--text-main); line-height: 1.2; margin-top: 4px; letter-spacing: -0.5px; }
     .progress-boxes { display: flex; gap: 6px; margin-top: 4px; }
     .box { width: 24px; height: 24px; border-radius: 8px; border: 2px solid #d1d5db; background-color: #f9fafb; }
@@ -805,6 +809,7 @@
               <th>최종 합계<br>(누적)</th>
               <th style="background-color: #f4fbf6; color: #68b883;">총 보상 횟수<br>(수동입력)</th>
               <th>🎁 보상지급<br>(수동)</th>
+              <th>이름</th>
             </tr>
           </thead>
           <tbody id="stats-table-body"></tbody>
@@ -2352,7 +2357,7 @@
         card.innerHTML = `
           <div class="clickable-card" style="width:100%; display:flex; flex-direction:column; gap:4px; height:100%;">
             <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-              <span class="student-name" style="font-size:1.45rem; margin:0;">${avatarHtml(st)}${st.name}</span>
+              <span class="student-name" style="font-size:1.45rem; margin:0;">${nameBlock(st)}</span>
               <div style="font-size:1.4rem; font-weight:900;">
                  <span style="color:var(--primary);" title="오늘 칭찬">${stats.today.praise}</span>
                  <span style="color:#cbd5e1; font-size:1.1rem; margin:0 4px;">/</span>
@@ -2527,7 +2532,7 @@
         if (!st.homeworkCheck) st.homeworkCheck = {}; const card = document.createElement('div'); card.className = 'student-card';
         let btnsHtml = ''; (config.homeworkList || []).forEach((hw, index) => { const isChecked = st.homeworkCheck[index]; btnsHtml += '<button class="day-btn hw-btn-large ' + (isChecked ? 'checked' : '') + '" onclick="toggleHomework(' + st.id + ', ' + index + ')">숙제 ' + (index + 1) + '</button>'; });
         const earnedPraise = (config.homeworkList || []).filter((hw, i) => st.homeworkCheck[i]).length;
-        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left: 6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="gap: 8px; margin-top: 6px;">' + btnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left: 6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="gap: 8px; margin-top: 6px;">' + btnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2549,7 +2554,7 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.morningDailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.morningDailyCheck).filter(Boolean).length;
-        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2578,7 +2583,7 @@
             if (i <= count) filledClass = (i === 1 || i === 3) ? 'filled-red' : 'filled-blue'; 
             boxesHtml += '<div class="box ' + filledClass + '"></div>'; 
         }
-        card.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:0 4px;"><div class="student-name">' + avatarHtml(st) + st.name + '</div><button class="btn-minus" onclick="decreaseSpeechCount(' + st.id + '); event.stopPropagation();" title="발표 1회 취소">-1</button></div><div class="progress-boxes" style="margin-top:6px;">' + boxesHtml + '</div>';
+        card.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:0 4px;"><div class="student-name">' + nameBlock(st) + '</div><button class="btn-minus" onclick="decreaseSpeechCount(' + st.id + '); event.stopPropagation();" title="발표 1회 취소">-1</button></div><div class="progress-boxes" style="margin-top:6px;">' + boxesHtml + '</div>';
         return card;
     }
 
@@ -2619,7 +2624,7 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.zeroWasteDailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.zeroWasteDailyCheck).filter(Boolean).length;
-        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2638,6 +2643,14 @@
       if (st && st.photo) return '<img class="av" alt="" src="' + st.photo + '">';
       const n = Math.abs(Number(String(st && st.id || 0).replace(/\D/g, '').slice(-6)) || 0);
       return '<span class="av" aria-hidden="true">' + AV_EMOJI[n % AV_EMOJI.length] + '</span>';
+    }
+    // 이름 카드: [그림] + 윗줄 번호 / 아랫줄 이름 (글자 크기는 고정, 화면이 바뀌어도 카드가 움직이지 않음)
+    function nameBlock(st) {
+      const raw = String((st && st.name) || '').trim();
+      const m = raw.match(/^(\d{1,3})\s*(?:번)?[.)\s]\s*(.+)$/);
+      const no = m ? m[1] : String((st && st.num) || '').replace(/\D/g, '');
+      const nm = m ? m[2] : raw;
+      return avatarHtml(st) + '<span class="nm-box"><span class="nm-no">' + (no ? escapeHtml(no) + '번' : '&nbsp;') + '</span><span class="nm-nm">' + escapeHtml(nm) + '</span></span>';
     }
     function sortKo(list) { return list.slice().sort((a, b) => String(a).localeCompare(String(b), 'ko')); }
     function sortedRoles() { return sortKo((config.rolesList || []).filter(Boolean)); }
@@ -2774,7 +2787,7 @@
       };
       students.forEach(st => {
         const card = document.createElement('div'); card.className = 'ra-card';
-        card.innerHTML = '<div class="ra-name">' + avatarHtml(st) + escapeHtml(st.name) + '</div>' + slot(st, 1) + slot(st, 2);
+        card.innerHTML = '<div class="ra-name">' + nameBlock(st) + '</div>' + slot(st, 1) + slot(st, 2);
         grid.appendChild(card);
       });
     }
@@ -2866,7 +2879,7 @@
         let daysBtnsHtml = days.map(d => { const isChecked = st.roleDailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.roleDailyCheck).filter(Boolean).length;
         const roleText = '역할: ' + (st.assignedRole1 || '미배정');
-        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div style="font-size:0.8rem; font-weight:bold; color:var(--text-muted); margin-top:2px;">' + roleText + '</div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div style="font-size:0.8rem; font-weight:bold; color:var(--text-muted); margin-top:2px;">' + roleText + '</div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2877,7 +2890,7 @@
         const isSelected = selectedRecommendStudentIds.includes(st.id); const card = document.createElement('div'); card.className = 'student-card clickable-card ' + (isSelected ? 'selected-card' : '');
         card.onclick = () => { if (!config.activeMenus.role) { alert('메뉴가 잠겨있습니다.'); return; } if (isSelected) { selectedRecommendStudentIds = selectedRecommendStudentIds.filter(id => id !== st.id); } else { selectedRecommendStudentIds.push(st.id); } renderRoleRecommendTab(); };
         const r1 = st.assignedRole1 || '미배정';
-        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + '</div><div style="font-size:0.95rem; font-weight:800; color:#b45309; margin-top:6px;">👏 역할: ' + escapeHtml(r1) + ' ' + (isSelected ? '✔ 선택됨' : '') + '</div>';
+        card.innerHTML = '<div class="student-name">' + nameBlock(st) + '</div><div style="font-size:0.95rem; font-weight:800; color:#b45309; margin-top:6px;">👏 역할: ' + escapeHtml(r1) + ' ' + (isSelected ? '✔ 선택됨' : '') + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2913,7 +2926,7 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.auto1DailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.auto1DailyCheck).filter(Boolean).length;
-        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2930,7 +2943,7 @@
         };
         let daysBtnsHtml = days.map(d => { const isChecked = st.auto2DailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.auto2DailyCheck).filter(Boolean).length;
-        card.innerHTML = '<div class="student-name">' + avatarHtml(st) + st.name + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
         grid.appendChild(card);
       });
     }
@@ -2951,7 +2964,7 @@
       card.className = 'rb-card ' + board + (selected ? ' selected' : '') + (flashIds.includes(st.id) ? ' flash' : '');
       card.dataset.drop = board + '-card'; card.dataset.stid = st.id;
       card.onclick = () => reasonCardClick(board, st.id);
-      card.innerHTML = '<div class="rb-top"><span class="rb-name">' + avatarHtml(st) + escapeHtml(st.name) + '</span><span class="rb-count">' + B.emoji + ' ' + todays.length + '</span></div>' +
+      card.innerHTML = '<div class="rb-top"><span class="rb-name">' + nameBlock(st) + '</span><span class="rb-count">' + B.emoji + ' ' + todays.length + '</span></div>' +
         '<div class="rb-reasons">' + (todays.length ? todays.map(r => escapeHtml(r.reason)).join(', ') : '<span style="opacity:.6">' + B.none + '</span>') + '</div>' +
         '<div class="rb-actions"><span class="rb-sel">' + (selected ? '☑ 선택됨' : '☐ 선택') + '</span>' +
         '<button class="btn-minus rb-minus" title="오늘 마지막 기록 취소" onclick="event.stopPropagation(); ' + (board === 'angel' ? 'decreaseAngelCount' : 'decreaseRedCardCount') + '(' + st.id + ')">-1</button></div>';
@@ -3238,7 +3251,8 @@
           '<td style="background-color: #fff6f0;"><input type="number" value="' + (st.accumulatedPoints || 0) + '" onchange="updateManualPoints(' + st.id + ', this.value)" style="width:60px; padding:8px; border:1px solid #fbe5db; border-radius:10px; text-align:center; font-weight:bold; font-size:1rem; font-family:\'Pretendard\'; background:#fdfbf7; color:#5c4b41; outline:none;"></td>' +
           '<td style="font-size:1.2rem; font-weight:900; color:#5c4b41; background:#fdfbf7;">' + s.net + '</td>' +
           '<td style="background-color: #f4fbf6;"><input type="number" value="' + s.drawUsed + '" onchange="updateDrawCount(' + st.id + ', this.value)" style="width:60px; padding:8px; border:1px solid #fbe5db; border-radius:10px; text-align:center; font-weight:bold; font-size:1rem; font-family:\'Pretendard\'; background:#fdfbf7; color:#5c4b41; outline:none;"></td>' +
-          '<td style="background-color: #fffaf7;"><button class="btn-action" style="padding:10px 14px; background-color:' + (s.gauge >= s.target ? 'var(--primary)' : '#a3958c') + ';" onclick="executeManualReward(' + st.id + ')" ' + (s.gauge >= s.target ? '' : 'disabled') + '>지급</button></td>';
+          '<td style="background-color: #fffaf7;"><button class="btn-action" style="padding:10px 14px; background-color:' + (s.gauge >= s.target ? 'var(--primary)' : '#a3958c') + ';" onclick="executeManualReward(' + st.id + ')" ' + (s.gauge >= s.target ? '' : 'disabled') + '>지급</button></td>' +
+          '<td style="font-weight: 900; color: var(--primary); cursor: pointer;" onclick="openPortfolio(' + st.id + ')">' + escapeHtml(st.name) + '</td>'; // 표가 길어도 오른쪽 끝에서 누구 줄인지 보이게
         tbody.appendChild(tr);
       });
       
@@ -3294,7 +3308,7 @@
         }
 
         cardEl.innerHTML = `
-          <div class="student-name" style="text-align: center; font-size: 1.3rem;">${avatarHtml(st)}${st.name}</div>
+          <div class="student-name" style="text-align: center; font-size: 1.3rem;">${nameBlock(st)}</div>
           <div style="display:flex; gap:6px; margin-top:10px;">
             <select id="coupon-sel-${st.id}" style="flex:1; padding:8px; border-radius:6px; border:1px solid var(--border-color); font-weight:bold; outline:none; background:var(--bg-color);">
               ${couponOptions}
@@ -3415,23 +3429,6 @@
       }
     }
     // ---------- 이름 카드 글자 크기 자동 맞춤 (번호를 붙여 이름이 길어져도 한 줄에 들어가도록 작게) ----------
-    function fitNames() {
-      document.querySelectorAll('.student-name, .rb-name, .ra-name').forEach(el => {
-        if (!el.offsetParent) return;
-        el.style.removeProperty('font-size'); el.style.removeProperty('white-space');
-        const box = getComputedStyle(el).display === 'inline' ? el.parentElement : el;
-        const lim = () => box.clientWidth - (box === el ? 0 : 8);
-        let size = parseFloat(getComputedStyle(el).fontSize), guard = 40;
-        const floor = Math.max(15, size * 0.62);
-        while (el.scrollWidth > lim() + 1 && size > floor && guard--) { size -= 1; el.style.setProperty('font-size', size + 'px', 'important'); }
-        // 그래도 안 들어가면 글자를 너무 줄이지 않고 다음 줄로 내려 보냄
-        if (el.scrollWidth > lim() + 1) { el.style.setProperty('white-space', 'normal', 'important'); el.style.setProperty('overflow-wrap', 'anywhere', 'important'); }
-      });
-    }
-    let fitTimer = 0; const fitSoon = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitNames, 40); };
-    new MutationObserver(fitSoon).observe(document.body, { childList: true, subtree: true });
-    window.addEventListener('resize', fitSoon);
-    setInterval(fitNames, 3000); // 탭을 바꿔 화면에 나타난 카드도 맞춤
     // ---------- 학년도 보관함 ----------
     function schoolYearLabel() { const d = new Date(); return (d.getMonth() < 2 ? d.getFullYear() - 1 : d.getFullYear()) + '학년도'; }
     function vaultModal(html) { const ov = document.createElement('div'); ov.className = 'pm-overlay'; ov.innerHTML = '<div class="pm-card" style="width:min(900px,100%);">' + html + '</div>'; document.body.appendChild(ov); return ov; }
