@@ -420,9 +420,64 @@
     @media (min-width: 761px) and (max-width: 1200px) { nav.tab-bar { padding-left: 8px; padding-right: 8px; } nav.tab-bar .nav-group { gap: 3px; } nav.tab-bar button { padding-left: 8px; padding-right: 8px; } }
     @media (max-width: 760px) { nav.tab-bar button.tm-nav-right { display: none; } nav.tab-bar button.tm-nav-left { display: flex; } }
     @media print { .tm-widget, #tmStage, #tmAlert, #tmFlash, #tmToast { display: none !important; } }
+    /* ===== 📝 체크리스트 ===== */
+    .cl-head { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+    .cl-head select { width:260px; max-width:100%; padding:10px 12px; border:2px solid #d9cff5; border-radius:12px; font:inherit; font-weight:800; background:#fff; }
+    .cl-btn { border:none; border-radius:999px; padding:10px 16px; font:inherit; font-weight:800; cursor:pointer; }
+    .cl-empty { text-align:center; padding:50px 16px; color:#94a3b8; font-size:1.15rem; background:#fff; border-radius:16px; }
+    .cl-card { background:#fff; border-radius:18px; padding:18px; box-shadow:0 4px 14px rgba(120,100,180,.12); }
+    .cl-card h3 { margin:0 0 10px; color:#6d4fc2; }
+    .cl-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+    .cl-mini { border:none; border-radius:999px; padding:6px 12px; font:inherit; font-weight:800; cursor:pointer; }
+    .cl-bar { height:14px; background:#e8e4f4; border-radius:999px; overflow:hidden; margin:6px 0 14px; }
+    #clBarFill { height:100%; width:0; background:linear-gradient(90deg,#b4a7ea,#8b5cf6); transition:width .25s; }
+    .cl-scroll { overflow-x:auto; }
+    #clTable { width:100%; border-collapse:collapse; }
+    #clTable th, #clTable td { border:1px solid #e3ddf3; padding:7px 6px; text-align:center; }
+    #clTable th { background:#f3effc; color:#5b3fb0; }
+    #clTable tr.cl-done td { background:rgba(205,238,227,.4); }
+    .cl-cb { width:22px; height:22px; cursor:pointer; accent-color:#8b5cf6; vertical-align:middle; }
+    .cl-in { width:100%; box-sizing:border-box; padding:6px 8px; border:2px solid #e3ddf3; border-radius:10px; font:inherit; background:#fbfaff; }
+    .cl-hin { width:100%; box-sizing:border-box; padding:6px 8px; border:2px dashed #b4a7ea; border-radius:10px; font:inherit; font-weight:800; text-align:center; background:#fff; color:#5b3fb0; }
+    .cl-del { border:none; background:#fde2e2; color:#c0392b; border-radius:50%; width:26px; height:26px; cursor:pointer; }
+    .cl-ed-table { width:100%; border-collapse:collapse; }
+    .cl-ed-table th, .cl-ed-table td { border:1px solid #e3ddf3; padding:4px; text-align:center; }
+    .cl-ed-table input { width:100%; box-sizing:border-box; padding:6px; border:1px solid #d9cff5; border-radius:8px; font:inherit; }
+    .cl-ic { border:none; background:#f3effc; border-radius:8px; cursor:pointer; padding:4px 8px; font:inherit; }
+    .cl-ic:disabled { opacity:.35; cursor:default; }
   </style>
 </head>
 <body>
+
+  <div id="clNewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:18px;padding:24px;width:min(420px,92vw);">
+      <h3 style="margin:0 0 12px;color:#6d4fc2;">📝 새 체크리스트 만들기</h3>
+      <label style="font-weight:800;">주제 이름</label>
+      <input type="text" id="clNewName" maxlength="60" placeholder="예: 11월 가정통신문 회수" style="width:100%;box-sizing:border-box;padding:11px;border:2px solid #d9cff5;border-radius:10px;margin:6px 0 12px;font:inherit;" onkeypress="if(event.key==='Enter') clCreate()">
+      <label style="font-weight:800;">기준 날짜</label>
+      <input type="date" id="clNewDate" style="width:100%;box-sizing:border-box;padding:11px;border:2px solid #d9cff5;border-radius:10px;margin:6px 0;font:inherit;">
+      <p style="font-size:.85rem;color:#64748b;">* 현재 학생 명단의 모든 학생이 체크 항목으로 자동 생성됩니다.</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button class="cl-btn" style="background:#eef2f6;" onclick="clClose('clNewModal')">취소</button><button class="cl-btn" style="background:#8b5cf6;color:#fff;" onclick="clCreate()">생성하기</button></div>
+    </div>
+  </div>
+  <div id="clEditModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:18px;padding:24px;width:min(560px,94vw);">
+      <h3 style="margin:0 0 12px;color:#6d4fc2;">✏️ 체크리스트 수정</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <label style="flex:1 1 220px;font-weight:800;">주제 이름<br><input type="text" id="clEdName" maxlength="60" style="width:100%;box-sizing:border-box;padding:9px;border:2px solid #d9cff5;border-radius:10px;margin-top:4px;font:inherit;"></label>
+        <label style="flex:0 1 170px;font-weight:800;">기준 날짜<br><input type="date" id="clEdDate" style="width:100%;box-sizing:border-box;padding:9px;border:2px solid #d9cff5;border-radius:10px;margin-top:4px;font:inherit;"></label>
+      </div>
+      <div style="margin:12px 0 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="cl-mini" style="background:#e3f1fc;color:#3d78a8;" onclick="clEdAddMissing()">👥 명단에서 빠진 학생 추가</button>
+        <button class="cl-mini" style="background:#e3f1fc;color:#3d78a8;" onclick="clEdAddRow()">➕ 직접 추가</button>
+        <button class="cl-mini" style="background:#e3f1fc;color:#3d78a8;" onclick="clEdRenumber()">🔢 번호 다시 매기기</button>
+        <span id="clEdInfo" style="font-size:.85rem;color:#64748b;"></span>
+      </div>
+      <div style="max-height:40vh;overflow:auto;"><table class="cl-ed-table"><thead><tr><th style="width:70px;">번호</th><th>이름</th><th style="width:130px;">순서 · 삭제</th></tr></thead><tbody id="clEdBody"></tbody></table></div>
+      <p style="font-size:.85rem;color:#64748b;margin:10px 0 0;">* 남아 있는 학생의 체크·기록·비고는 그대로 유지됩니다.</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button class="cl-btn" style="background:#eef2f6;" onclick="clClose('clEditModal')">취소</button><button class="cl-btn" style="background:#8b5cf6;color:#fff;" onclick="clSaveEdit()">수정 저장</button></div>
+    </div>
+  </div>
 
   <!-- 메뉴바 -->
   <nav class="tab-bar">
@@ -432,6 +487,7 @@
       <button class="btn-highlight-speech" onclick="switchTab('speech')"><i class="fa-solid fa-bullhorn"></i> 📢 발표 칭찬</button>
       <button onclick="switchTab('redcard')" style="color: #ff8577;"><i class="fa-solid fa-triangle-exclamation"></i> 🚨 레드카드</button>
       <button onclick="switchTab('angel')" style="color: #8bcfa3;"><i class="fa-solid fa-wand-magic-sparkles"></i> 😇 천사 칭찬</button>
+      <button onclick="switchTab('checklist')" style="color: #8b5cf6;"><i class="fa-solid fa-list-check"></i> 📝 체크리스트</button>
       <button class="tm-nav-left" onclick="switchTab('timer')" style="color: #7d62bd;">⏱️ 타이머</button>
     </div>
     <div class="nav-group" style="overflow: visible !important;">
@@ -613,6 +669,35 @@
 
     <div id="tab-auto1" class="tab-content"><div class="section-header"><div class="section-title">⭐ <span id="title-auto1">자율 미션 1</span> (1회당 🏆1개)</div></div><div id="auto1-student-grid" class="student-grid-5cols"></div></div>
     <div id="tab-auto2" class="tab-content"><div class="section-header"><div class="section-title">❤ <span id="title-auto2">자율 미션 2</span> (1회당 🏆1개)</div></div><div id="auto2-student-grid" class="student-grid-5cols"></div></div>
+
+    <div id="tab-checklist" class="tab-content">
+      <div class="cl-head">
+        <select id="clSelect" onchange="clRender()"></select>
+        <button class="cl-btn" style="background:#8b5cf6;color:#fff;" onclick="clOpenNew()">➕ 새 체크리스트 만들기</button>
+        <button id="clBtnEdit" class="cl-btn" style="background:#f59e0b;color:#fff;display:none;" onclick="clOpenEdit()">✏️ 체크리스트 수정</button>
+        <button id="clBtnDel" class="cl-btn" style="background:#ef4444;color:#fff;display:none;" onclick="clDelete()">🗑️ 이 체크리스트 삭제</button>
+      </div>
+      <div id="clEmpty" class="cl-empty"></div>
+      <div id="clMain" style="display:none;">
+        <div class="cl-card">
+          <h3 id="clTitle">📝 체크리스트</h3>
+          <div class="cl-toolbar">
+            <div style="color:#64748b;font-size:.9em;">* 입력 즉시 저장됩니다. Enter를 누르면 아래 줄로 이동합니다.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <span id="clColsLabel" style="font-weight:800;color:#6d4fc2;"></span>
+              <button class="cl-mini" style="background:#e3f1fc;color:#3d78a8;" onclick="clChangeCols(-1)">➖ 칸 줄이기</button>
+              <button class="cl-mini" style="background:#e3f1fc;color:#3d78a8;" onclick="clChangeCols(1)">➕ 칸 늘리기</button>
+              <button class="cl-mini" style="background:#d9f3e8;color:#2f7a5f;" onclick="clSetAll(true)">✅ 전체 체크</button>
+              <button class="cl-mini" style="background:#eef2f6;color:#64748b;" onclick="clSetAll(false)">⬜ 전체 해제</button>
+              <button class="cl-mini" style="background:#fff3d6;color:#8a6410;" onclick="clPrint()">🖨️ 인쇄</button>
+            </div>
+          </div>
+          <div id="clProgressText" style="font-weight:800;color:#6d4fc2;"></div>
+          <div class="cl-bar"><div id="clBarFill"></div></div>
+          <div class="cl-scroll"><table id="clTable"><thead id="clThead"></thead><tbody id="clBody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
 
     <div id="tab-angel" class="tab-content">
       <div class="section-header compact"><div class="section-title">😇 천사 칭찬 <span class="dnd-sub">(🏆 +1)</span></div><div class="dnd-hint">학생을 눌러 여러 명 선택 → 왼쪽 사유 선택 → <b>칭찬 부여</b> 버튼 (사유를 학생 카드에 끌어다 놓아도 기록됩니다) · 사유가 없으면 <b>✏️ 직접 입력</b></div></div>
@@ -1641,6 +1726,7 @@
         if (!config.seatLayout) config.seatLayout = { cols: 6, rows: 5, map: {} };
         if (!config.seatLayout.map) config.seatLayout.map = {};
         if (!Array.isArray(config.seatHistory)) config.seatHistory = [];
+        if (!Array.isArray(config.checklists)) config.checklists = [];
         if (!config.themeBgColor) config.themeBgColor = '#fdfbf7';
         if (!config.themeBgImage) config.themeBgImage = '';
         if (config.onePassSeatSync === undefined) config.onePassSeatSync = true;
@@ -1947,6 +2033,7 @@
       if (tabName === 'seat') initSeatGrid();
       if (tabName === 'coupon') renderCouponTab(); // 💡 탭 이동 시 쿠폰 내역 리프레시
       if (tabName === 'timer') tmRefreshSettings();
+      if (tabName === 'checklist') clBuildSelect();
     }
 
     // 자리바꾸기 로직
@@ -3472,7 +3559,7 @@
       const file = await PraiseDB.exportAll();
       file.students.forEach(st => { Object.keys(st).forEach(k => { if (['id', 'name', 'gender'].includes(k)) return; delete st[k]; }); });
       file.log = [];
-      const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; if (c.activeMenus) c.activeMenus.guideEvents = '';
+      const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; c.checklists = []; if (c.activeMenus) c.activeMenus.guideEvents = '';
       await PraiseDB.importAll(file);
       alert('✅ 「' + r.label + '」을 보관하고 새 학년도를 시작했습니다.\n설정 탭의 학생 명단을 새 학생들로 바꿔 주세요. (명단 전체 비우기 → 엑셀 붙여넣기 → 설정 저장)');
       reloadApp();
@@ -3504,6 +3591,181 @@
       draw();
       ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) { ov.remove(); return; } const a = e.target.closest('[data-i]'); if (a) { e.preventDefault(); draw(Number(a.dataset.i)); } if (e.target.closest('[data-back]')) draw(); };
     }
+
+    // ===== 📝 체크리스트 (원다이어리와 같은 방식) =====
+    // 저장 위치: config.checklists = [{id,name,date,cols,headers[],rows:[{sid,no,name,checked,cells[],note}]}]
+    const CL_MAX_COLS = 20;
+    let clEd = { id: '', rows: [], removed: [] };
+    function clList() { if (!Array.isArray(config.checklists)) config.checklists = []; return config.checklists; }
+    function clCur() { const id = document.getElementById('clSelect').value; return clList().find(c => c.id === id) || null; }
+    function clSave() { markAsUnsaved(-999); }
+    function clClose(id) { document.getElementById(id).style.display = 'none'; }
+    function clStats(c) { const total = c.rows.length, done = c.rows.filter(r => r.checked).length; return { total, done }; }
+    // 학생 이름은 명단에서 바뀌어도 따라가도록 학생 번호(sid)로 현재 이름을 찾음
+    function clName(r) { const st = r.sid != null ? students.find(s => s.id === r.sid) : null; return st ? st.name : r.name; }
+    function clLabel(c) { const t = clStats(c); return c.name + ' (' + t.done + '/' + t.total + ')'; }
+
+    function clBuildSelect(pick) {
+      const sel = document.getElementById('clSelect'); if (!sel) return;
+      const prev = pick !== undefined ? pick : sel.value;
+      const list = clList().slice().reverse();
+      sel.innerHTML = '<option value="">- 체크리스트 주제 선택 -</option>' + list.map(c => '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(clLabel(c)) + '</option>').join('');
+      sel.value = list.some(c => c.id === prev) ? prev : '';
+      clRender();
+    }
+
+    function clRender() {
+      const c = clCur();
+      const empty = document.getElementById('clEmpty'), main = document.getElementById('clMain');
+      document.getElementById('clBtnEdit').style.display = c ? 'inline-block' : 'none';
+      document.getElementById('clBtnDel').style.display = c ? 'inline-block' : 'none';
+      if (!c) {
+        empty.textContent = clList().length ? '👆 위에서 체크리스트 주제를 선택해 주세요.' : '👆 아직 체크리스트가 없습니다. [새 체크리스트 만들기]를 눌러 주세요!';
+        empty.style.display = 'block'; main.style.display = 'none'; return;
+      }
+      empty.style.display = 'none'; main.style.display = 'block';
+      const n = c.cols || 5;
+      document.getElementById('clColsLabel').textContent = '자유 기록 칸 ' + n + '개';
+      document.getElementById('clTitle').textContent = '📝 ' + c.name + (c.date ? '  (' + c.date + ')' : '');
+      let th = '<tr><th style="width:50px;">번호</th><th style="width:90px;">이름</th><th style="width:56px;">체크</th>';
+      for (let k = 0; k < n; k++) th += '<th style="min-width:110px;"><input type="text" class="cl-hin" value="' + escapeHtml((c.headers || [])[k] || '') + '" placeholder="제목 입력" maxlength="30" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}" onchange="clSaveHeader(' + k + ',this)"></th>';
+      th += '<th style="min-width:150px;">비고</th><th style="width:50px;">삭제</th></tr>';
+      document.getElementById('clThead').innerHTML = th;
+      document.getElementById('clTable').style.minWidth = (460 + n * 90) + 'px';
+      let html = '';
+      c.rows.forEach((r, i) => {
+        html += '<tr id="cl_tr_' + i + '" class="' + (r.checked ? 'cl-done' : '') + '"><td>' + escapeHtml(r.no || (i + 1)) + '</td><td>' + escapeHtml(clName(r) || '-') + '</td>'
+          + '<td><input type="checkbox" class="cl-cb" ' + (r.checked ? 'checked' : '') + ' onchange="clToggle(' + i + ',this)"></td>';
+        for (let k = 0; k < n; k++) html += '<td><input type="text" class="cl-in" value="' + escapeHtml((r.cells || [])[k] || '') + '" maxlength="500" onkeydown="clKeyNav(event,this)" onchange="clSaveCell(' + i + ',' + k + ',this)"></td>';
+        html += '<td><input type="text" class="cl-in" value="' + escapeHtml(r.note || '') + '" placeholder="비고" maxlength="500" onkeydown="clKeyNav(event,this)" onchange="clSaveNote(' + i + ',this)"></td>'
+          + '<td><button class="cl-del" onclick="clDelRow(' + i + ')">✖</button></td></tr>';
+      });
+      if (!c.rows.length) html = '<tr><td colspan="' + (n + 5) + '" style="color:#94a3b8;">항목이 없습니다.</td></tr>';
+      document.getElementById('clBody').innerHTML = html;
+      clProgress();
+    }
+    function clKeyNav(e, el) {
+      if (e.key !== 'Enter') return; e.preventDefault();
+      const td = el.closest('td'), idx = td.cellIndex, next = td.parentElement.nextElementSibling;
+      el.blur();
+      if (next && next.cells[idx]) { const inp = next.cells[idx].querySelector('input[type="text"]'); if (inp) { inp.focus(); inp.select(); } }
+    }
+    function clProgress() {
+      const c = clCur(); if (!c) return;
+      const t = clStats(c), pct = t.total ? Math.round(t.done * 100 / t.total) : 0;
+      document.getElementById('clProgressText').textContent = '체크 ' + t.done + ' / ' + t.total + '명 (' + pct + '%)  ·  미체크 ' + (t.total - t.done) + '명';
+      document.getElementById('clBarFill').style.width = pct + '%';
+      const o = document.getElementById('clSelect').selectedOptions[0]; if (o) o.textContent = clLabel(c);
+    }
+    function clToggle(i, cb) {
+      const c = clCur(); if (!c || !c.rows[i]) return;
+      c.rows[i].checked = cb.checked;
+      const tr = document.getElementById('cl_tr_' + i); if (tr) tr.classList.toggle('cl-done', cb.checked);
+      clProgress(); clSave();
+    }
+    function clSaveCell(i, k, el) { const c = clCur(); if (!c || !c.rows[i]) return; if (!Array.isArray(c.rows[i].cells)) c.rows[i].cells = []; c.rows[i].cells[k] = el.value.trim(); clSave(); }
+    function clSaveNote(i, el) { const c = clCur(); if (!c || !c.rows[i]) return; c.rows[i].note = el.value.trim(); clSave(); }
+    function clSaveHeader(k, el) { const c = clCur(); if (!c) return; if (!Array.isArray(c.headers)) c.headers = []; while (c.headers.length <= k) c.headers.push(''); c.headers[k] = el.value.trim(); clSave(); }
+    function clChangeCols(d) {
+      const c = clCur(); if (!c) return; const cur = c.cols || 5, next = cur + d;
+      if (next < 1) { alert('칸은 최소 1개는 있어야 합니다.'); return; }
+      if (next > CL_MAX_COLS) { alert('칸은 최대 ' + CL_MAX_COLS + '개까지 늘릴 수 있습니다.'); return; }
+      if (d < 0 && c.rows.some(r => (r.cells || [])[cur - 1]) && !confirm('마지막 칸에 기록이 있습니다.\n칸을 줄여도 기록은 남아 있고, 다시 늘리면 보입니다.\n줄일까요?')) return;
+      c.cols = next; clSave(); clRender();
+    }
+    function clSetAll(v) {
+      const c = clCur(); if (!c) return;
+      if (!confirm(v ? '이 체크리스트의 모든 학생을 체크할까요?' : '이 체크리스트의 모든 체크를 해제할까요?')) return;
+      c.rows.forEach(r => r.checked = v); clSave(); clRender();
+    }
+    function clDelRow(i) {
+      const c = clCur(); if (!c || !c.rows[i]) return;
+      if (!confirm('이 항목(학생)을 체크리스트에서 삭제하시겠습니까?')) return;
+      c.rows.splice(i, 1); clSave(); clBuildSelect(c.id);
+    }
+    function clOpenNew() {
+      document.getElementById('clNewName').value = ''; document.getElementById('clNewDate').value = getLocalTodayStr();
+      document.getElementById('clNewModal').style.display = 'flex'; document.getElementById('clNewName').focus();
+    }
+    function clCreate() {
+      const name = document.getElementById('clNewName').value.trim(), date = document.getElementById('clNewDate').value || getLocalTodayStr();
+      if (!name) { alert('주제 이름을 입력해 주세요.'); return; }
+      if (clList().some(c => c.name === name)) { alert('이미 같은 이름의 체크리스트가 있습니다.'); return; }
+      if (!students.length) { alert('학생 명단이 비어 있습니다. 설정에서 학생을 먼저 등록해 주세요.'); return; }
+      const c = { id: 'cl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, date, cols: 5, headers: [],
+        rows: students.map((s, i) => ({ sid: s.id, no: String(s.num || (i + 1)), name: s.name, checked: false, cells: [], note: '' })) };
+      clList().push(c); clSave(); clClose('clNewModal'); clBuildSelect(c.id);
+    }
+    function clDelete() {
+      const c = clCur(); if (!c) return;
+      if (!confirm('⚠ 체크리스트 [' + c.name + '] 전체를 삭제하시겠습니까?\n모든 기록이 함께 삭제되며 복구할 수 없습니다.')) return;
+      config.checklists = clList().filter(x => x.id !== c.id); clSave(); clBuildSelect('');
+    }
+    // --- 수정 창 ---
+    function clOpenEdit() {
+      const c = clCur(); if (!c) return;
+      clEd = { id: c.id, removed: [], rows: c.rows.map((r, idx) => ({ ref: r, sid: r.sid, no: r.no, name: clName(r), hasData: !!(r.checked || r.note || (r.cells || []).some(Boolean)) })) };
+      document.getElementById('clEdName').value = c.name; document.getElementById('clEdDate').value = c.date || '';
+      clEdRender(); document.getElementById('clEditModal').style.display = 'flex';
+    }
+    function clEdRender() {
+      const last = clEd.rows.length - 1;
+      document.getElementById('clEdBody').innerHTML = clEd.rows.map((r, i) =>
+        '<tr><td><input type="text" style="text-align:center;" value="' + escapeHtml(r.no) + '" maxlength="20" oninput="clEd.rows[' + i + '].no=this.value"></td>'
+        + '<td><input type="text" class="cl-ed-name" value="' + escapeHtml(r.name) + '" maxlength="40" oninput="clEd.rows[' + i + '].name=this.value"></td>'
+        + '<td style="white-space:nowrap;"><button class="cl-ic" onclick="clEdMove(' + i + ',-1)"' + (i === 0 ? ' disabled' : '') + '>▲</button> <button class="cl-ic" onclick="clEdMove(' + i + ',1)"' + (i === last ? ' disabled' : '') + '>▼</button> <button class="cl-ic" style="color:#c0392b;" onclick="clEdRemove(' + i + ')">✖</button></td></tr>'
+      ).join('') || '<tr><td colspan="3" style="color:#94a3b8;">학생이 없습니다.</td></tr>';
+      document.getElementById('clEdInfo').textContent = clEd.rows.length + '명' + (clEd.removed.length ? ' · 삭제 예정 ' + clEd.removed.length + '명' : '');
+    }
+    function clEdMove(i, d) { const j = i + d; if (j < 0 || j >= clEd.rows.length) return; const t = clEd.rows[i]; clEd.rows[i] = clEd.rows[j]; clEd.rows[j] = t; clEdRender(); }
+    function clEdRemove(i) { const r = clEd.rows[i]; if (r.ref) clEd.removed.push(r); clEd.rows.splice(i, 1); clEdRender(); }
+    function clEdNextNo() { return clEd.rows.reduce((a, r) => Math.max(a, parseInt(r.no, 10) || 0), 0) + 1; }
+    function clEdAddRow() { clEd.rows.push({ ref: null, sid: null, no: String(clEdNextNo()), name: '', hasData: false }); clEdRender(); const n = document.querySelectorAll('#clEdBody .cl-ed-name'); if (n.length) n[n.length - 1].focus(); }
+    function clEdRenumber() { clEd.rows.forEach((r, i) => r.no = String(i + 1)); clEdRender(); }
+    function clEdAddMissing() {
+      let added = 0;
+      students.forEach(s => {
+        if (clEd.rows.some(r => r.sid === s.id || (r.sid == null && r.name.trim() === s.name))) return;
+        const k = clEd.removed.findIndex(x => x.sid === s.id);
+        if (k !== -1) { const back = clEd.removed.splice(k, 1)[0]; back.no = String(clEdNextNo()); clEd.rows.push(back); }
+        else clEd.rows.push({ ref: null, sid: s.id, no: String(s.num || clEdNextNo()), name: s.name, hasData: false });
+        added++;
+      });
+      clEdRender(); if (!added) alert('명단의 학생이 모두 들어 있습니다.');
+    }
+    function clSaveEdit() {
+      const c = clList().find(x => x.id === clEd.id); if (!c) { clClose('clEditModal'); return; }
+      const name = document.getElementById('clEdName').value.trim();
+      if (!name) { alert('주제 이름을 입력해 주세요.'); return; }
+      if (clList().some(x => x.id !== c.id && x.name === name)) { alert('이미 같은 이름의 체크리스트가 있습니다.'); return; }
+      if (clEd.rows.some(r => !r.ref && !String(r.name).trim())) { alert('새로 추가한 줄의 이름을 입력하거나 ✖ 로 지워 주세요.'); return; }
+      if (!clEd.rows.length) { alert('학생이 1명 이상 있어야 합니다.'); return; }
+      const lost = clEd.removed.filter(x => x.hasData);
+      if (lost.length && !confirm('다음 학생의 체크·기록이 함께 삭제됩니다.\n' + lost.map(x => x.name).join(', ') + '\n\n계속할까요?')) return;
+      c.name = name; c.date = document.getElementById('clEdDate').value || c.date;
+      c.rows = clEd.rows.map(r => {
+        const base = r.ref || { checked: false, cells: [], note: '' };
+        base.sid = r.sid; base.no = r.no; base.name = String(r.name).trim();
+        // 이름을 직접 고친 경우, 명단에 있는 학생이면 명단 이름과 연결을 끊어 표시 이름이 바뀌게 함
+        const st = r.sid != null ? students.find(s => s.id === r.sid) : null;
+        if (st && st.name !== base.name) base.sid = null;
+        return base;
+      });
+      clSave(); clClose('clEditModal'); clBuildSelect(c.id);
+    }
+    function clPrint() {
+      const c = clCur(); if (!c) { alert('인쇄할 체크리스트를 먼저 선택해 주세요.'); return; }
+      const n = c.cols || 5, t = clStats(c);
+      let h = '<html><head><meta charset="utf-8"><title>' + escapeHtml(c.name) + '</title><style>body{font-family:sans-serif;padding:16px;}h2{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #888;padding:3px 4px;text-align:center;height:9mm;}th{background:#eee;}@page{size:landscape;margin:10mm;}</style></head><body>';
+      h += '<h2>' + escapeHtml(c.name) + ' 체크리스트 (' + t.done + '/' + t.total + ')</h2><div style="margin-bottom:8px;">' + escapeHtml(c.date || '') + '</div><table><tr><th style="width:40px;">번호</th><th style="width:80px;">이름</th><th style="width:40px;">체크</th>';
+      for (let k = 0; k < n; k++) h += '<th>' + escapeHtml((c.headers || [])[k] || '') + '</th>';
+      h += '<th>비고</th></tr>';
+      c.rows.forEach((r, i) => { h += '<tr><td>' + escapeHtml(r.no || (i + 1)) + '</td><td>' + escapeHtml(clName(r)) + '</td><td style="font-size:16px;">' + (r.checked ? '☑' : '☐') + '</td>'; for (let k = 0; k < n; k++) h += '<td style="text-align:left;">' + escapeHtml((r.cells || [])[k] || '') + '</td>'; h += '<td style="text-align:left;">' + escapeHtml(r.note || '') + '</td></tr>'; });
+      h += '</table></body></html>';
+      const w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있습니다. 팝업을 허용해 주세요.'); return; }
+      w.document.write(h); w.document.close(); w.focus(); setTimeout(() => { w.print(); w.close(); }, 400);
+    }
+
     function stuClearAll() { if (!confirm('표의 모든 줄을 지웁니다. (새 명단을 붙여넣을 때 쓰세요)\n[설정 저장]을 누르기 전에는 실제 기록이 지워지지 않습니다. 계속할까요?')) return; stuRows = []; settingsDirty = true; renderStudentTable(); }
     function stuAddRow() { stuRows.push({ id: null, grade: '', cls: '', num: '', name: '', gender: '' }); settingsDirty = true; renderStudentTable(); const inp = document.querySelector('#stu-tbody tr:last-child input[data-f="name"]'); if (inp) inp.focus(); }
     function stuDelRow(i) { const r = stuRows[i]; if (r.id && !confirm('「' + r.name + '」 학생을 명단에서 뺍니다.\n[설정 저장]을 누르면 이 학생의 기록이 모두 삭제됩니다. 계속할까요?')) return; stuRows.splice(i, 1); settingsDirty = true; renderStudentTable(); }
