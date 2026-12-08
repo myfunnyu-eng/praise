@@ -804,7 +804,7 @@
               <th>천사칭찬<br>(오늘/누적)</th>
               <th>🚨레드<br>(오늘/누적)</th>
               <th>총 칭찬<br>(오늘/누적)</th>
-              <th>총 레드<br>(오늘/누적)</th>
+              <th id="th-daynet">오늘의 누적<br>(칭찬−레드)</th>
               <th style="background-color: #fff6f0; color: #c46d4e;">조정<br>(수동입력)</th>
               <th>최종 합계<br>(누적)</th>
               <th style="background-color: #f4fbf6; color: #68b883;">총 보상 횟수<br>(수동입력)</th>
@@ -3226,6 +3226,7 @@
       });
       document.getElementById('th-auto1').innerHTML = (config.autoMission1Name || '자율1') + '<br>(' + dayLabel + '/누적)';
       document.getElementById('th-auto2').innerHTML = (config.autoMission2Name || '자율2') + '<br>(' + dayLabel + '/누적)';
+      document.getElementById('th-daynet').innerHTML = dayLabel + '의 누적<br>(칭찬−레드)';
       const resetBtn = document.getElementById('btn-reset-date');
       if (resetBtn) resetBtn.style.display = isPast ? 'inline-block' : 'none';
 
@@ -3247,7 +3248,7 @@
           '<td><span class="stat-today" style="color:#8bcfa3;">' + s.today.angel + '</span><span class="stat-total"> / ' + s.total.angel + '</span></td>' +
           '<td><span class="stat-today" style="color:var(--accent-red);">' + s.today.red + '</span><span class="stat-total"> / ' + s.total.red + '</span></td>' +
           '<td><span class="stat-today" style="color:var(--primary);">' + s.today.praise + '</span><span class="stat-total"> / ' + s.total.praise + '</span></td>' +
-          '<td><span class="stat-today" style="color:var(--accent-red);">' + s.today.red + '</span><span class="stat-total"> / ' + s.total.red + '</span></td>' +
+          '<td><span class="stat-today" style="color:' + (s.today.praise - s.today.red < 0 ? 'var(--accent-red)' : 'var(--primary)') + ';">' + (s.today.praise - s.today.red) + '</span><span class="stat-total" style="font-size:.8em;"> (' + s.today.praise + '−' + s.today.red + ')</span></td>' + // 오늘 칭찬 − 오늘 레드
           '<td style="background-color: #fff6f0;"><input type="number" value="' + (st.accumulatedPoints || 0) + '" onchange="updateManualPoints(' + st.id + ', this.value)" style="width:60px; padding:8px; border:1px solid #fbe5db; border-radius:10px; text-align:center; font-weight:bold; font-size:1rem; font-family:\'Pretendard\'; background:#fdfbf7; color:#5c4b41; outline:none;"></td>' +
           '<td style="font-size:1.2rem; font-weight:900; color:#5c4b41; background:#fdfbf7;">' + s.net + '</td>' +
           '<td style="background-color: #f4fbf6;"><input type="number" value="' + s.drawUsed + '" onchange="updateDrawCount(' + st.id + ', this.value)" style="width:60px; padding:8px; border:1px solid #fbe5db; border-radius:10px; text-align:center; font-weight:bold; font-size:1rem; font-family:\'Pretendard\'; background:#fdfbf7; color:#5c4b41; outline:none;"></td>' +
