@@ -1890,7 +1890,8 @@
     }
     function applyDiaryEvents(lines, today) {
       const am = config.activeMenus, cur = am.diaryEvents;
-      diaryNote.ev = lines.length ? '' : '원다이어리에 오늘 행사가 없어요.';
+      const now = new Date(), hm = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+      diaryNote.ev = '원다이어리 ' + today.slice(5).replace('-', '/') + ' 행사 ' + (lines.length ? lines.length + '개' : '없음') + ' (' + hm + ' 기준, 업무·개인 일정 제외)';
       if (cur && cur.date === today && JSON.stringify(cur.lines || []) === JSON.stringify(lines)) return false;
       am.diaryEvents = { date: today, lines: lines.slice() };
       return true;

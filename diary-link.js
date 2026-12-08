@@ -80,6 +80,8 @@
     });
     (sheets['학교행사'] || []).slice(1).forEach(function (r) {
       if (ymd(r[0]) !== date) return;
+      var cat = str(r[4]).trim();
+      if (cat === '업무' || cat === '개인') return; // 학생이 보는 화면이므로 선생님 업무·개인 일정은 뺌
       var title = str(r[1]).trim(); if (!title) return;
       var per = str(r[2]).trim();
       var line = (per ? per + (/교시|시/.test(per) ? ' ' : '교시 ') : '') + title;
