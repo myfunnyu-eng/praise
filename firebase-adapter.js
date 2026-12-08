@@ -213,7 +213,10 @@
   function login() {
     var provider = new fb.authApi.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    fb.authApi.signInWithPopup(fb.auth, provider).catch(function (err) {
+    fb.authApi.signInWithPopup(fb.auth, provider).then(function (r) {
+      // 원다이어리 연결(diary-link.js)에 한 번 더 로그인하지 않도록 잠깐(50분) 이 창에만 보관
+      try { var c = fb.authApi.GoogleAuthProvider.credentialFromResult(r); if (c && c.accessToken) sessionStorage.setItem('praise_gtoken', JSON.stringify({ t: c.accessToken, exp: Date.now() + 50 * 60000 })); } catch (e) {}
+    }).catch(function (err) {
       var code = (err && err.code) || '';
       var text = code === 'auth/popup-blocked' ? '팝업이 차단되었습니다. 주소창에서 팝업을 허용한 뒤 다시 눌러 주세요.'
         : code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' ? '로그인 창이 닫혔습니다. 다시 눌러 주세요.'

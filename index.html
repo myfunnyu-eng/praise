@@ -10,7 +10,13 @@
   <meta name="theme-color" content="#ff9a76">
   <script src="firebase-config.js"></script>
   <script src="firebase-adapter.js"></script>
+  <script src="diary-link.js"></script>
   <style>
+    .diary-chip { border: 2px solid var(--border-color); background: #fff; color: var(--text-muted); border-radius: 30px; padding: 6px 14px; font-weight: 800; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+    .diary-chip.on { background: #eef9f4; border-color: var(--accent-green); color: #2f8f6f; }
+    .diary-note { font-size: 0.85rem; color: #a3958c; font-weight: 700; line-height: 1.4; word-break: keep-all; }
+    .diary-note button { border: 0; background: var(--primary); color: #fff; border-radius: 10px; padding: 4px 10px; font-weight: 800; cursor: pointer; margin-left: 4px; }
+    .diary-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -12px 0 12px; }
    /* 🐣 스카이블루 & 옐로우 귀여운 파스텔톤 컬러 팔레트 */
     :root { 
       --bg-color: #f7fbff; /* 아주 연한 스카이블루 배경 */
@@ -480,6 +486,7 @@
         </div>
         <div class="guide-box" style="display: flex; flex-direction: column;">
           <h3>🎈 주요 행사 및 알림</h3>
+          <div class="diary-row"><button type="button" data-diary-chip="ev" class="diary-chip on" onclick="toggleDiary('ev', event)" title="원다이어리 학교행사에서 오늘 행사를 자동으로 적어 줍니다">📔 오늘 행사 자동</button><span class="diary-note" data-diary-note="ev"></span></div>
           <textarea id="guide-events" class="guide-input" style="flex: 1;" placeholder="주요 행사나 알림을 자유롭게 적어주세요." onchange="saveGuide()"></textarea>
         </div>
       </div>
@@ -502,6 +509,8 @@
           <div class="intro-card-icon"><i class="fa-solid fa-book-journal-whills"></i></div>
           <div class="intro-card-title">📝 숙제 제출</div>
           <div class="switch-container"><button type="button" id="ctrl-hw" class="switch-btn off" onclick="toggleMenuLock('homework', 'ctrl-hw', event)">OFF</button></div>
+          <button type="button" data-diary-chip="hw" class="diary-chip on" onclick="toggleDiary('hw', event)" title="원다이어리 알림장의 오늘 숙제를 자동으로 가져옵니다">📔 원다이어리 숙제 가져오기</button>
+          <div class="diary-note" data-diary-note="hw" onclick="event.stopPropagation()"></div>
         </div>
         <div class="intro-card" onclick="switchTab('morning')">
           <div class="intro-card-icon"><i class="fa-solid fa-sun"></i></div>
@@ -576,7 +585,7 @@
       <div id="onepass-student-grid" class="student-grid-5cols"></div>
     </div>
     
-    <div id="tab-homework" class="tab-content"><div class="section-header"><div class="section-title">📝 오늘의 숙제 셀프체크</div></div><div class="hw-setup-box" id="hw-setup-box"><div style="display: flex; justify-content: space-between; align-items: center;"><span style="font-weight: 800; color: #5c4b41;"><i class="fa-solid fa-list-check"></i> 오늘의 숙제 목록 작성</span><div><button class="btn-action" style="background:#8bcfa3; padding:8px 12px;" onclick="addHomeworkItem()">+ 추가</button><button class="btn-action" style="background:#ff8577; padding:8px 12px;" onclick="removeHomeworkItem()">- 삭제</button></div></div><div id="hw-inputs-container" style="display: flex; flex-direction: column; gap: 8px;"></div></div><div id="homework-student-grid" class="student-grid-5cols"></div></div>
+    <div id="tab-homework" class="tab-content"><div class="section-header"><div class="section-title">📝 오늘의 숙제 셀프체크</div></div><div class="hw-setup-box" id="hw-setup-box"><div style="display: flex; justify-content: space-between; align-items: center;"><span style="font-weight: 800; color: #5c4b41;"><i class="fa-solid fa-list-check"></i> 오늘의 숙제 목록 작성</span><div><button class="btn-action" style="background:#8bcfa3; padding:8px 12px;" onclick="addHomeworkItem()">+ 추가</button><button class="btn-action" style="background:#ff8577; padding:8px 12px;" onclick="removeHomeworkItem()">- 삭제</button></div></div><div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><button type="button" data-diary-chip="hw" class="diary-chip on" onclick="toggleDiary('hw', event)">📔 원다이어리 숙제 가져오기</button><div class="diary-note" data-diary-note="hw"></div></div><div id="hw-inputs-container" style="display: flex; flex-direction: column; gap: 8px;"></div></div><div id="homework-student-grid" class="student-grid-5cols"></div></div>
     <div id="tab-morning" class="tab-content"><div class="today-mission-box" id="today-mission-box" style="display:none;"><i class="fa-solid fa-calendar-day"></i> <span id="today-mission-text">오늘의 아침활동...</span></div><div class="section-header"><div class="section-title">☀ 아침활동 주간 체크 (1회당 🏆1개)</div></div><div id="morning-student-grid" class="student-grid-5cols"></div></div>
     
     <div id="tab-speech" class="tab-content">
@@ -1692,6 +1701,7 @@
       } finally {
           closeSaveOverlay();
       }
+      if (serverDataReady) diarySync(); // 원다이어리 오늘 숙제·행사 (켜져 있을 때)
     }
 
     function onDataLoadFailed(err) { closeSaveOverlay(); if (rolloverLoading) { rolloverLoading = false; currentSessionDate = null; setSaveStatus('error', '날짜 마감용 불러오기 실패 (1분 뒤 다시 시도)'); return; } setSaveStatus('off'); alert('데이터 불러오기 실패\n' + ((err && err.message) || '') + '\n인터넷 연결을 확인한 뒤 제어판의 [최신 상태 불러오기]를 눌러 주세요.'); renderAll(); }
@@ -1766,15 +1776,121 @@
       const defaultMorning = config.morningMissions[todayKey] || '자율 활동';
       document.getElementById('guide-morning').value = defaultMorning;
       
-      const hwOn = !!(config.activeMenus && config.activeMenus.homework);
+      // 숙제 제출 스위치가 켜져 있거나, 오늘 원다이어리에서 숙제를 가져왔으면 보여 줌
+      const am = config.activeMenus || {};
+      const hwOn = !!am.homework || (diaryOn('hw') && String(am.diaryHwSig || '').slice(0, 10) === getLocalTodayStr());
       const hwList = hwOn ? (config.homeworkList || []).filter(h => String(h).trim()).map(h => '<div class="guide-list-item">☑ ' + escapeHtml(h) + '</div>').join('') : '';
       document.getElementById('guide-homework-list').innerHTML = hwList || '<div class="guide-list-item" style="color:var(--accent-green); font-size:2.4rem; font-weight:900; text-align:center; margin-top:20px; border:none; line-height:1.5;">숙제가 없음</div>';
 
       // 한 주의 마지막 요일(금)에는 간식 안내 문구를 자동으로 맨 위에 보여 줌 (저장된 내용에는 섞지 않음)
       const stored = (config.activeMenus && config.activeMenus.guideEvents) ? config.activeMenus.guideEvents : '';
       const ev = document.getElementById('guide-events');
-      ev.value = snackGuideLine() ? snackGuideLine() + (stored ? '\n' + stored : '') : stored;
+      // 맨 위: 금요일 간식 안내 → 원다이어리 오늘 행사 → 선생님이 적은 내용 (자동 줄은 저장된 내용에 섞지 않음)
+      ev.value = [snackGuideLine()].concat(diaryEventLines(), [stored]).filter(Boolean).join('\n');
+      renderDiaryUI();
     }
+
+    /* ---------- 📔 원다이어리 연동: 오늘 숙제(알림장 숙제1~3)와 오늘 행사(학교행사)를 읽어 옴 ---------- */
+    const DIARY_EV_PREFIX = '📅 ';
+    const diaryNote = { hw: '', ev: '' };
+    let diaryNeedLogin = false, diaryBusy = false;
+    function diaryOn(kind) { return !(config.activeMenus && config.activeMenus[kind === 'hw' ? 'diaryHw' : 'diaryEv'] === false); } // 기본값: 켜짐
+    function diaryEventLines() {
+      const d = config.activeMenus && config.activeMenus.diaryEvents;
+      if (!diaryOn('ev') || !d || d.date !== getLocalTodayStr()) return [];
+      return (d.lines || []).map(l => DIARY_EV_PREFIX + l);
+    }
+    function renderDiaryUI() {
+      ['hw', 'ev'].forEach(kind => {
+        const on = diaryOn(kind);
+        document.querySelectorAll('[data-diary-chip="' + kind + '"]').forEach(b => {
+          b.classList.toggle('on', on);
+          b.textContent = kind === 'hw' ? (on ? '📔 원다이어리 숙제 가져오기 ON' : '📔 원다이어리 숙제 가져오기 OFF') : (on ? '📔 오늘 행사 자동 ON' : '📔 오늘 행사 자동 OFF');
+        });
+        document.querySelectorAll('[data-diary-note="' + kind + '"]').forEach(n => {
+          n.textContent = on ? diaryNote[kind] : '';
+          if (on && diaryNeedLogin) {
+            n.textContent = diaryNote[kind] || '원다이어리에 아직 연결되지 않았어요.';
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = '연결하기';
+            b.onclick = e => { e.stopPropagation(); diarySync({ popup: true, fresh: true }); };
+            n.appendChild(b);
+          }
+        });
+      });
+    }
+    function toggleDiary(kind, event) {
+      if (event) { event.preventDefault(); event.stopPropagation(); }
+      if (!canSaveData()) return;
+      if (!config.activeMenus) config.activeMenus = {};
+      const on = !diaryOn(kind);
+      config.activeMenus[kind === 'hw' ? 'diaryHw' : 'diaryEv'] = on;
+      markAsUnsaved(-999); flushSaves();
+      renderGuideTab();
+      if (on) diarySync({ popup: true, fresh: true, force: kind }); // 켜면 바로 가져와서 기록
+    }
+    /** 원다이어리에서 읽어 와서 오늘 숙제 목록·행사에 바로 기록 (opts: popup=로그인 창 허용, fresh=새로 읽기, force='hw'|'ev') */
+    async function diarySync(opts) {
+      opts = opts || {};
+      if (!serverDataReady || !window.DiaryLink || diaryBusy) return;
+      if (!diaryOn('hw') && !diaryOn('ev')) return;
+      const today = getLocalTodayStr();
+      diaryBusy = true;
+      let d = null, err = '';
+      try {
+        if (opts.popup) await DiaryLink.connect();
+        d = await DiaryLink.forDate(today, opts.fresh);
+      } catch (e) {
+        console.warn('원다이어리:', e);
+        const denied = e && /permission|insufficient/i.test((e.code || '') + ' ' + e.message);
+        err = e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') ? '로그인 창이 닫혔어요. 다시 눌러 주세요.'
+          : e && (e.code === 'auth/popup-blocked') ? '팝업이 차단되었어요. 팝업을 허용한 뒤 다시 눌러 주세요.'
+          : denied ? '원다이어리를 쓰는 계정으로 로그인해야 해요.' : '원다이어리를 읽지 못했어요. 인터넷 연결을 확인해 주세요.';
+      } finally { diaryBusy = false; }
+      if (err) { diaryNeedLogin = !/인터넷/.test(err); diaryNote.hw = diaryNote.ev = err; renderDiaryUI(); return; }
+      if (!d) { diaryNeedLogin = true; diaryNote.hw = diaryNote.ev = ''; renderDiaryUI(); return; }
+      diaryNeedLogin = false;
+      let changed = false;
+      if (diaryOn('hw')) changed = applyDiaryHomework(d.homework, today, opts.force === 'hw') || changed;
+      if (diaryOn('ev')) changed = applyDiaryEvents(d.events, today) || changed;
+      if (changed) { syncAllTodayMissionHistory(); markAsUnsaved(-999); flushSaves(); renderHomeworkTab(); }
+      renderGuideTab();
+    }
+    function applyDiaryHomework(items, today, force) {
+      const am = config.activeMenus, sig = today + '|' + items.join('\n');
+      const old = (config.homeworkList || []).slice();
+      if (!items.length) {
+        diaryNote.hw = '오늘(' + today.slice(5).replace('-', '/') + ') 원다이어리 알림장에 숙제가 없어요.';
+        // 전에 원다이어리에서 가져온 지난 숙제만 비움 (선생님이 직접 적은 목록은 그대로)
+        const fromOldDiary = am.diaryHwSig && am.diaryHwSig.slice(0, 10) !== today;
+        if (!(force || fromOldDiary) || am.diaryHwSig === sig) return false;
+      } else {
+        diaryNote.hw = '원다이어리 숙제 ' + items.length + '개를 가져왔어요 (' + today.slice(5).replace('-', '/') + ').';
+        if (!force && am.diaryHwSig === sig) return false; // 이미 가져온 내용 (그 뒤 선생님이 고친 것은 그대로 둠)
+      }
+      // 같은 글자의 숙제는 학생 체크를 그대로 옮기고, 없어지는 숙제에 체크가 있으면 확인
+      const moveTo = old.map(h => items.indexOf(h));
+      const lost = students.filter(st => old.some((h, i) => st.homeworkCheck && st.homeworkCheck[i] && moveTo[i] < 0));
+      if (lost.length) {
+        if (!force) { diaryNote.hw = '원다이어리 숙제가 바뀌었지만, 이미 체크한 학생이 있어 목록을 바꾸지 않았어요. (스위치를 껐다 켜면 바꿉니다)'; return false; }
+        if (!confirm('이미 숙제를 체크한 학생이 ' + lost.length + '명 있어요.\n원다이어리 숙제로 바꾸면 목록에서 빠지는 숙제의 체크는 지워집니다. 바꿀까요?')) { diaryNote.hw = '숙제 목록을 바꾸지 않았어요.'; return false; }
+      }
+      students.forEach(st => {
+        const oc = st.homeworkCheck || {}, nc = {}; let touched = false;
+        old.forEach((h, i) => { if (oc[i]) { if (moveTo[i] >= 0) nc[moveTo[i]] = true; if (moveTo[i] !== i) touched = true; } });
+        if (touched || Object.keys(oc).length !== Object.keys(nc).length) { st.homeworkCheck = nc; markAsUnsaved(st.id); }
+      });
+      config.homeworkList = items.slice();
+      am.diaryHwSig = sig;
+      return true;
+    }
+    function applyDiaryEvents(lines, today) {
+      const am = config.activeMenus, cur = am.diaryEvents;
+      diaryNote.ev = lines.length ? '' : '원다이어리에 오늘 행사가 없어요.';
+      if (cur && cur.date === today && JSON.stringify(cur.lines || []) === JSON.stringify(lines)) return false;
+      am.diaryEvents = { date: today, lines: lines.slice() };
+      return true;
+    }
+    setInterval(() => diarySync({ fresh: true }), 10 * 60000); // 알림장을 나중에 써도 10분 안에 반영
     const SNACK_PREFIX = '🍪 이번 주 1인 1역을 모두 수행한 학생은 간식받기!';
     function snackGuideLine() {
       if (getTodayKey() !== 'fri') return '';
@@ -1788,7 +1904,7 @@
       const todayKey = getTodayKey();
       config.morningMissions[todayKey] = document.getElementById('guide-morning').value;
       if(!config.activeMenus) config.activeMenus = {};
-      config.activeMenus.guideEvents = stripSnackLine(document.getElementById('guide-events').value);
+      config.activeMenus.guideEvents = stripSnackLine(document.getElementById('guide-events').value).split('\n').filter(l => l.indexOf(DIARY_EV_PREFIX) !== 0).join('\n');
       // 아침활동 제목이 바뀌어도 오늘 기록과 어긋나지 않도록 동기화
       syncAllTodayMissionHistory();
       executeManualSave(true);
