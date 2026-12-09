@@ -219,6 +219,25 @@
     .rb-selbar:empty { display: none; }
     .rb-selbar { background: #fffaf0; border: 2px solid #ffe8b3; border-radius: 14px; padding: 8px 14px; margin-bottom: 8px; font-weight: 700; color: #8a6a10; }
     .rb-clear-sel { margin-left: 8px; border: 2px solid #ffe8b3; background: #fff; border-radius: 10px; padding: 3px 10px; font-weight: 800; cursor: pointer; }
+    /* 📱 태블릿 세로/가로: 카드 폭에 맞춰 줄바꿈·글자 크기 자동 조절 (이름·번호·카운트가 겹치지 않게) */
+    .student-card, .rb-card, .ra-card { container-type: inline-size; }
+    .student-card div[style*="space-between"] { flex-wrap: wrap; row-gap: 4px; }
+    .student-name, .rb-name, .ra-name { flex-wrap: wrap; row-gap: 0; }
+    .rb-top { flex-wrap: wrap; row-gap: 2px; }
+    @container (max-width: 175px) {
+      .student-name { font-size: 1.3rem !important; }
+      .student-name .av { width: 1.3em; height: 1.3em; font-size: .85rem; margin-right: 3px; }
+      .rb-name { font-size: 1.3rem !important; } .rb-count { font-size: 1.1rem !important; }
+      .rb-card .av { width: 1.7em; height: 1.7em; font-size: .85rem; margin-right: 3px; }
+      .rb-reasons { font-size: .8rem !important; } .rb-sel { font-size: .78rem !important; }
+      .student-card .box { width: 20px; height: 20px; }
+    }
+    @container (max-width: 120px) {
+      .student-name { font-size: 1.1rem !important; }
+      .student-name .av, .rb-card .av { width: 1.5em; height: 1.5em; font-size: .7rem; margin-right: 2px; }
+      .rb-name { font-size: 1.1rem !important; } .rb-count { font-size: .95rem !important; }
+      .student-card .box { width: 17px; height: 17px; }
+    }
     /* 학생 사진 / 기본 그림 */
     .av { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px; background: #ffe9de; border: 2px solid #fbd9c9; font-size: .9em; line-height: 1; flex-shrink: 0; overflow: hidden; }
     .rb-card .av { width: 2.1em; height: 2.1em; font-size: 1.05rem; }
