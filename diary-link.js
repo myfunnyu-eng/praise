@@ -69,11 +69,21 @@
     });
   }
 
-  /** 그 날짜의 숙제(적힌 만큼, 칸 안에 여러 줄이면 줄마다 하나)와 행사 */
-  function pick(sheets, date) {
-    var homework = [], events = [];
+  /** 숙제를 가져올 알림장 날짜 = 오늘 '앞'에서 가장 가까운 알림장 날짜 (어제 알림장에 적은 숙제를 오늘 확인하므로) */
+  function prevNoticeDate(sheets, date) {
+    var best = '';
     (sheets['알림장_DB'] || []).slice(1).forEach(function (r) {
-      if (ymd(r[0]) !== date) return;
+      var d = ymd(r[0]);
+      if (d && d < date && d > best) best = d;
+    });
+    return best;
+  }
+
+  /** 오늘 확인할 숙제(바로 전 알림장의 숙제1~3, 칸 안에 여러 줄이면 줄마다 하나)와 오늘 행사 */
+  function pick(sheets, date) {
+    var homework = [], events = [], hwDate = prevNoticeDate(sheets, date);
+    (sheets['알림장_DB'] || []).slice(1).forEach(function (r) {
+      if (!hwDate || ymd(r[0]) !== hwDate) return;
       [r[1], r[2], r[3]].forEach(function (c) {
         str(c).split(/\r?\n/).forEach(function (l) { l = l.replace(/^[\s\-•·*]+/, '').trim(); if (l && homework.indexOf(l) < 0) homework.push(l); });
       });
@@ -87,7 +97,7 @@
       var line = (per ? per + (/교시|시/.test(per) ? ' ' : '교시 ') : '') + title;
       if (events.indexOf(line) < 0) events.push(line);
     });
-    return { homework: homework, events: events };
+    return { homework: homework, events: events, homeworkDate: hwDate };
   }
 
   window.DiaryLink = {

@@ -591,7 +591,7 @@
           <div class="intro-card-icon"><i class="fa-solid fa-book-journal-whills"></i></div>
           <div class="intro-card-title">📝 숙제 제출</div>
           <div class="switch-container"><button type="button" id="ctrl-hw" class="switch-btn off" onclick="toggleMenuLock('homework', 'ctrl-hw', event)">OFF</button></div>
-          <button type="button" data-diary-chip="hw" class="diary-chip on" onclick="toggleDiary('hw', event)" title="원다이어리 알림장의 오늘 숙제를 자동으로 가져옵니다">📔 원다이어리 숙제 가져오기</button>
+          <button type="button" data-diary-chip="hw" class="diary-chip on" onclick="toggleDiary('hw', event)" title="원다이어리에서 바로 전 알림장에 적은 숙제(오늘 확인할 숙제)를 자동으로 가져옵니다">📔 원다이어리 숙제 가져오기</button>
           <div class="diary-note" data-diary-note="hw" onclick="event.stopPropagation()"></div>
         </div>
         <div class="intro-card" onclick="switchTab('morning')">
@@ -1963,21 +1963,22 @@
       if (!d) { diaryNeedLogin = true; diaryNote.hw = diaryNote.ev = ''; renderDiaryUI(); return; }
       diaryNeedLogin = false;
       let changed = false;
-      if (diaryOn('hw')) changed = applyDiaryHomework(d.homework, today, opts.force === 'hw') || changed;
+      if (diaryOn('hw')) changed = applyDiaryHomework(d.homework, today, opts.force === 'hw', d.homeworkDate) || changed;
       if (diaryOn('ev')) changed = applyDiaryEvents(d.events, today) || changed;
       if (changed) { syncAllTodayMissionHistory(); markAsUnsaved(-999); flushSaves(); renderHomeworkTab(); }
       renderGuideTab();
     }
-    function applyDiaryHomework(items, today, force) {
+    function applyDiaryHomework(items, today, force, hwDate) {
+      const hwFrom = hwDate ? hwDate.slice(5).replace('-', '/') : '';
       const am = config.activeMenus, sig = today + '|' + items.join('\n');
       const old = (config.homeworkList || []).slice();
       if (!items.length) {
-        diaryNote.hw = '오늘(' + today.slice(5).replace('-', '/') + ') 원다이어리 알림장에 숙제가 없어요.';
+        diaryNote.hw = hwFrom ? '원다이어리 ' + hwFrom + ' 알림장에 숙제가 없어요.' : '원다이어리에서 가져올 이전 알림장이 없어요.';
         // 전에 원다이어리에서 가져온 지난 숙제만 비움 (선생님이 직접 적은 목록은 그대로)
         const fromOldDiary = am.diaryHwSig && am.diaryHwSig.slice(0, 10) !== today;
         if (!(force || fromOldDiary) || am.diaryHwSig === sig) return false;
       } else {
-        diaryNote.hw = '원다이어리 숙제 ' + items.length + '개를 가져왔어요 (' + today.slice(5).replace('-', '/') + ').';
+        diaryNote.hw = '원다이어리 ' + hwFrom + ' 알림장의 숙제 ' + items.length + '개를 가져왔어요.';
         if (!force && am.diaryHwSig === sig) return false; // 이미 가져온 내용 (그 뒤 선생님이 고친 것은 그대로 둠)
       }
       // 같은 글자의 숙제는 학생 체크를 그대로 옮기고, 없어지는 숙제에 체크가 있으면 확인
