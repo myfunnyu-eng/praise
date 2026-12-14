@@ -2712,7 +2712,7 @@
             if (i <= count) filledClass = (i === 1 || i === 3) ? 'filled-red' : 'filled-blue'; 
             boxesHtml += '<div class="box ' + filledClass + '"></div>'; 
         }
-        card.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:0 4px;"><div class="student-name">' + nameBlock(st) + '</div><button class="btn-minus" onclick="decreaseSpeechCount(' + st.id + '); event.stopPropagation();" title="발표 1회 취소">-1</button></div><div class="progress-boxes" style="margin-top:6px;">' + boxesHtml + '</div>';
+        card.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; width:100%; padding:0 4px;"><div class="student-name">' + nameBlock(st) + '</div></div><div class="progress-boxes" style="margin-top:6px;">' + boxesHtml + '</div><div style="width:100%; display:flex; justify-content:flex-end; margin-top:auto; padding-top:8px;"><button class="btn-minus" onclick="decreaseSpeechCount(' + st.id + '); event.stopPropagation();" title="발표 1회 취소">-1</button></div>';
         return card;
     }
 
