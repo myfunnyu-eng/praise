@@ -419,6 +419,8 @@
     .tm-group-time { font-size: 2.7em; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; border-radius: 14px; margin: 6px 0; color: var(--text-main); background: #f5f8fb; }
     .tm-group .tm-row { margin: 6px 0 0; gap: 5px; }
     .tm-alarm { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 4px; border-bottom: 2px dotted var(--border-color); }
+    .tm-day { display:inline-flex; align-items:center; gap:3px; padding:5px 10px; border:2px solid var(--border-color); border-radius:20px; font-weight:800; cursor:pointer; background:#fff; }
+    .tm-day input { accent-color: var(--primary); }
     .tm-alarm.off .tm-alarm-time, .tm-alarm.off .tm-alarm-name { opacity: .45; }
     .tm-alarm-time { font-size: 1.6em; font-weight: 800; font-variant-numeric: tabular-nums; }
     .tm-alarm-name { flex: 1 1 140px; min-width: 0; word-break: break-word; font-weight: 700; }
@@ -851,10 +853,16 @@
           <div class="tm-row" style="justify-content:flex-start;">
             <input type="time" id="tmAlTime" aria-label="알람 시각">
             <input type="text" id="tmAlName" maxlength="40" placeholder="알람 이름·메모 (예: 쉬는 시간 끝)" style="flex:1 1 200px; min-width:0;">
-            <select id="tmAlRepeat" aria-label="반복"><option value="daily">매일 반복</option><option value="once">1회 (울린 뒤 해제)</option></select>
+            <select id="tmAlRepeat" aria-label="반복" onchange="tmAlRepeatUi()"><option value="daily">매일 반복</option><option value="weekly">선택한 요일마다</option><option value="once">1회 (울린 뒤 해제)</option></select>
             <button type="button" class="tm-btn primary" data-act="al-save" id="tmAlSaveBtn">+ 알람 저장</button>
             <button type="button" class="tm-btn" data-act="al-cancel" id="tmAlCancelBtn" style="display:none;">취소</button>
           </div>
+          <div class="tm-row" id="tmAlDays" style="display:none; justify-content:flex-start; gap:6px; margin-top:8px;">
+            <b style="font-size:.9em;">울릴 요일</b>
+            <label class="tm-day"><input type="checkbox" value="1">월</label><label class="tm-day"><input type="checkbox" value="2">화</label><label class="tm-day"><input type="checkbox" value="3">수</label><label class="tm-day"><input type="checkbox" value="4">목</label><label class="tm-day"><input type="checkbox" value="5">금</label><label class="tm-day"><input type="checkbox" value="6">토</label><label class="tm-day"><input type="checkbox" value="0">일</label>
+            <button type="button" class="tm-btn small" onclick="tmAlPickDays([1,2,3,4,5])">평일</button>
+          </div>
+          <div class="tm-note" id="tmAlHint" style="display:none; margin-top:6px;">💡 이동수업이 있으면 수업 시작 5분 전 시각으로 등록하세요. (예: 이름 “영어실 이동 준비”, 요일 수)</div>
         </div>
         <div id="tmAlarms"></div>
         <div class="tm-note">⚠️ 알람은 이 칭찬오름밭 창이 <b>열려 있는 동안</b>에만 울립니다. 컴퓨터가 절전 상태이거나 창을 닫으면 울리지 않습니다. 페이지를 새로 연 뒤에는 화면을 한 번 눌러야 소리가 납니다.</div>
@@ -4030,8 +4038,12 @@ function tmCleanList(raw, max, map) {
   }).filter(Boolean);
 }
 function tmSafeId(v) { return /^[A-Za-z0-9_-]{1,40}$/.test(String(v)) ? String(v) : ''; }
+function tmDays(v) { return Array.isArray(v) ? v.map(Number).filter((n, i, a) => n >= 0 && n <= 6 && Math.floor(n) === n && a.indexOf(n) === i).sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)) : []; }
+const TM_DAYN = ['일', '월', '화', '수', '목', '금', '토'];
+function tmDayHit(a, t) { return a.repeat !== 'weekly' || (a.days || []).indexOf(new Date(t).getDay()) >= 0; }
+function tmDaysText(a) { return a.repeat === 'weekly' ? (a.days.length === 5 && [1, 2, 3, 4, 5].every(d => a.days.indexOf(d) >= 0) ? '평일' : a.days.map(d => TM_DAYN[d]).join('·') + '요일') : ''; }
 function tmParseAlarms(raw) {
-  return tmCleanList(raw, TM_MAX.alarms, a => /^([01]\d|2[0-3]):[0-5]\d$/.test(a.time) ? { id: tmSafeId(a.id), time: a.time, name: String(a.name || '').slice(0, 40), repeat: a.repeat === 'once' ? 'once' : 'daily', on: a.on !== false, armedAt: Number(a.armedAt) || 0 } : null);
+  return tmCleanList(raw, TM_MAX.alarms, a => /^([01]\d|2[0-3]):[0-5]\d$/.test(a.time) ? { id: tmSafeId(a.id), time: a.time, name: String(a.name || '').slice(0, 40), repeat: a.repeat === 'once' ? 'once' : (a.repeat === 'weekly' && tmDays(a.days).length ? 'weekly' : 'daily'), days: a.repeat === 'weekly' ? tmDays(a.days) : [], on: a.on !== false, armedAt: Number(a.armedAt) || 0 } : null);
 }
 
 function tmParseTimeline(raw) {
@@ -4290,7 +4302,9 @@ function tmAt(base, hhmm, addDays) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (addDays || 0), Number(p[0]), Number(p[1]), 0, 0).getTime();
 }
 function tmFirstAfter(hhmm, after) { const t = tmAt(after, hhmm, 0); return t > after ? t : tmAt(after, hhmm, 1); }
-function tmNextTime(a, now) { return a.repeat === 'once' ? tmFirstAfter(a.time, a.armedAt || now) : tmFirstAfter(a.time, Math.max(now, a.armedAt || 0)); }
+function tmNextTime(a, now) {
+  if (a.repeat === 'weekly') { const base = Math.max(now, a.armedAt || 0); for (let k = 0; k <= 7; k++) { const c = tmAt(base, a.time, k); if (c > base && tmDayHit(a, c)) return c; } }
+  return a.repeat === 'once' ? tmFirstAfter(a.time, a.armedAt || now) : tmFirstAfter(a.time, Math.max(now, a.armedAt || 0)); }
 // 브라우저 저장소를 쓸 수 없어도 같은 알람이 되풀이되지 않도록 메모리 기록을 함께 사용
 function tmFired() { let saved = {}; try { saved = JSON.parse(tmLsGet('praise_timer_fired') || '{}') || {}; } catch (e) { saved = {}; } return Object.assign({}, saved, tm.fired); }
 function tmCheckAlarms(now) {
@@ -4301,16 +4315,16 @@ function tmCheckAlarms(now) {
     // 1회 알람: 등록 후 첫 번째 시각 하나만 해당. 매일 알람: 오늘(또는 자정 직후라면 어제) 시각
     let due;
     if (a.repeat === 'once') { if (!a.armedAt) return; due = tmFirstAfter(a.time, a.armedAt); }
-    else { due = tmAt(now, a.time, 0); if (due > now) due = tmAt(now, a.time, -1); if (due <= a.armedAt) return; }
+    else { due = tmAt(now, a.time, 0); if (due > now) due = tmAt(now, a.time, -1); if (due <= a.armedAt) return; if (!tmDayHit(a, due)) return; }
     if (now < due) return;
     const late = now - due, mark = a.id + '@' + due;
-    if (a.repeat === 'daily' && late > TM_ALARM_GRACE) return;
+    if (a.repeat !== 'once' && late > TM_ALARM_GRACE) return;
     if (!fired) fired = tmFired();
     if (fired[mark]) { if (a.repeat === 'once') { a.on = false; changed = true; tmDisableOnce(a); } return; }
     fired[mark] = now; tm.fired[mark] = now;
     Object.keys(fired).forEach(k => { if (now - fired[k] > 172800000) delete fired[k]; });
     tmLsSet('praise_timer_fired', JSON.stringify(fired));
-    if (late <= TM_ALARM_GRACE) tmAlert('alarm', 'al:' + a.id, `⏰ ${a.time} ${a.name || '알람'}`, a.repeat === 'once' ? '1회 알람이 울렸습니다. 자동으로 해제됩니다.' : '매일 반복 알람');
+    if (late <= TM_ALARM_GRACE) tmAlert('alarm', 'al:' + a.id, `⏰ ${a.time} ${a.name || '알람'}`, a.repeat === 'once' ? '1회 알람이 울렸습니다. 자동으로 해제됩니다.' : (a.repeat === 'weekly' ? tmDaysText(a) + ' 반복 알람' : '매일 반복 알람'));
     else tmAlert('missed', 'al:' + a.id, `놓친 알람: ${a.time} ${a.name || ''}`, '창이 닫혀 있었거나 절전 상태여서 제때 울리지 못해 해제했습니다.');
     if (a.repeat === 'once') { a.on = false; tmDisableOnce(a); }
     changed = true;
@@ -4382,16 +4396,19 @@ function tmDisableOnce(alarm) {
     tmSave('alarms');
   }).withFailureHandler(() => { done(); tmSave('alarms'); }).getTimerSettings();
 }
+function tmWhen(t, now) { const dd = Math.round((tmAt(t, '00:00', 0) - tmAt(now, '00:00', 0)) / 86400000); return dd <= 0 ? '오늘' : dd === 1 ? '내일' : TM_DAYN[new Date(t).getDay()] + '요일'; }
 function tmNextAlarmText(now) {
   let best = null;
   tm.alarms.forEach(a => { if (!a.on) return; const t = tmNextTime(a, now); if (t > now && (!best || t < best.t)) best = { t: t, a: a }; });
   if (!best) return '';
-  const day = new Date(best.t).toDateString() === new Date(now).toDateString() ? '' : '내일 ';
+  const day = tmWhen(best.t, now) === '오늘' ? '' : tmWhen(best.t, now) + ' ';
   return `⏰ 다음 알람 ${day}${best.a.time}${best.a.name ? ' ' + best.a.name : ''}`;
 }
+function tmAlPickDays(list) { document.querySelectorAll('#tmAlDays input').forEach(c => { c.checked = list.indexOf(Number(c.value)) >= 0; }); }
+function tmAlRepeatUi() { const w = document.getElementById('tmAlRepeat').value === 'weekly'; document.getElementById('tmAlDays').style.display = w ? 'flex' : 'none'; document.getElementById('tmAlHint').style.display = w ? 'block' : 'none'; }
 function tmAlarmFormReset() {
   tm.editingAlarm = '';
-  document.getElementById('tmAlTime').value = ''; document.getElementById('tmAlName').value = ''; document.getElementById('tmAlRepeat').value = 'daily';
+  document.getElementById('tmAlTime').value = ''; document.getElementById('tmAlName').value = ''; document.getElementById('tmAlRepeat').value = 'daily'; tmAlPickDays([]); tmAlRepeatUi();
   document.getElementById('tmAlFormTitle').textContent = '새 알람 등록';
   document.getElementById('tmAlSaveBtn').textContent = '+ 알람 저장';
   document.getElementById('tmAlCancelBtn').style.display = 'none';
@@ -4400,7 +4417,9 @@ function tmAlarmSave() {
   if (!tmEditable()) return;
   const time = document.getElementById('tmAlTime').value.slice(0, 5);
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { alert('알람 시각을 입력해 주세요.'); return; }
-  const data = { time: time, name: document.getElementById('tmAlName').value.trim().slice(0, 40), repeat: document.getElementById('tmAlRepeat').value, on: true, armedAt: Date.now() };
+  const repeat = document.getElementById('tmAlRepeat').value, days = tmDays(Array.from(document.querySelectorAll('#tmAlDays input:checked')).map(c => Number(c.value)));
+  if (repeat === 'weekly' && !days.length) { alert('울릴 요일을 하나 이상 골라 주세요.'); return; }
+  const data = { time: time, name: document.getElementById('tmAlName').value.trim().slice(0, 40), repeat: repeat, days: repeat === 'weekly' ? days : [], on: true, armedAt: Date.now() };
   const old = tm.alarms.find(a => a.id === tm.editingAlarm);
   if (old) Object.assign(old, data);
   else { if (tm.alarms.length >= TM_MAX.alarms) { alert(`알람은 ${TM_MAX.alarms}개까지 등록할 수 있습니다.`); return; } tm.alarms.push(Object.assign({ id: tmId() }, data)); }
@@ -4440,11 +4459,11 @@ function tmRenderGroups() {
 function tmRenderAlarms() {
   const box = document.getElementById('tmAlarms'), now = Date.now();
   box.innerHTML = tm.alarms.length ? tm.alarms.map(a => {
-    const next = a.on ? (new Date(tmNextTime(a, now)).toDateString() === new Date(now).toDateString() ? '오늘' : '내일') + ' 울림' : '꺼짐';
+    const next = a.on ? tmWhen(tmNextTime(a, now), now) + ' 울림' : '꺼짐';
     return `<div class="tm-alarm ${a.on ? '' : 'off'}">
       <button type="button" class="tm-btn small ${a.on ? 'primary' : ''}" data-act="al-toggle" data-arg="${a.id}" role="switch" aria-checked="${a.on}">${a.on ? '🔔 켜짐' : '🔕 꺼짐'}</button>
       <span class="tm-alarm-time">${a.time}</span>
-      <span class="tm-alarm-name">${tmEsc(a.name || '(이름 없음)')}<small>${a.repeat === 'once' ? '1회' : '매일 반복'} · ${next}</small></span>
+      <span class="tm-alarm-name">${tmEsc(a.name || '(이름 없음)')}<small>${a.repeat === 'once' ? '1회' : a.repeat === 'weekly' ? tmDaysText(a) + ' 반복' : '매일 반복'} · ${next}</small></span>
       <button type="button" class="tm-btn small" data-act="al-edit" data-arg="${a.id}">수정</button>
       <button type="button" class="tm-btn small danger" data-act="al-del" data-arg="${a.id}">삭제</button>
     </div>`; }).join('') : '<div class="tm-empty">등록된 알람이 없습니다.</div>';
@@ -4646,7 +4665,7 @@ function tmAction(act, arg, el) {
     case 'gr-del': if (!g || !tmEditable() || !confirm(`'${g.name}'을(를) 삭제할까요?`)) break; tm.groups = tm.groups.filter(x => x.id !== arg); delete tm.gr[arg]; tmClearAlerts('gr:' + arg); tmSave('groups'); tmRenderGroups(); tmRenderBoards(); break;
     case 'al-save': tmAlarmSave(); break;
     case 'al-cancel': tmAlarmFormReset(); break;
-    case 'al-edit': { const a = tm.alarms.find(x => x.id === arg); if (!a) break; tm.editingAlarm = a.id; document.getElementById('tmAlTime').value = a.time; document.getElementById('tmAlName').value = a.name; document.getElementById('tmAlRepeat').value = a.repeat; document.getElementById('tmAlFormTitle').textContent = '알람 수정'; document.getElementById('tmAlSaveBtn').textContent = '수정 저장'; document.getElementById('tmAlCancelBtn').style.display = ''; document.getElementById('tmAlTime').focus(); break; }
+    case 'al-edit': { const a = tm.alarms.find(x => x.id === arg); if (!a) break; tm.editingAlarm = a.id; document.getElementById('tmAlTime').value = a.time; document.getElementById('tmAlName').value = a.name; document.getElementById('tmAlRepeat').value = a.repeat; tmAlPickDays(a.days || []); tmAlRepeatUi(); document.getElementById('tmAlFormTitle').textContent = '알람 수정'; document.getElementById('tmAlSaveBtn').textContent = '수정 저장'; document.getElementById('tmAlCancelBtn').style.display = ''; document.getElementById('tmAlTime').focus(); break; }
     case 'al-del': if (!tmEditable() || !confirm('이 알람을 삭제할까요?')) break; tm.alarms = tm.alarms.filter(x => x.id !== arg); if (tm.editingAlarm === arg) tmAlarmFormReset(); tmClearAlerts('al:' + arg); tmSave('alarms'); tmRenderAlarms(); break;
     case 'al-toggle': { const a = tm.alarms.find(x => x.id === arg); if (!a || !tmEditable()) break; a.on = !a.on; if (a.on) a.armedAt = Date.now(); else tmClearAlerts('al:' + arg); tmSave('alarms'); tmRenderAlarms(); break; }
     case 'tl-add': { if (!tmEditable()) break; if (tm.timeline.rows.length >= 40) { alert('시간표는 40줄까지 입력할 수 있습니다.'); break; }
