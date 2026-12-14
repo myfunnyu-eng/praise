@@ -467,6 +467,11 @@
     .cl-ed-table { width:100%; border-collapse:collapse; }
     .cl-ed-table th, .cl-ed-table td { border:1px solid #e3ddf3; padding:4px; text-align:center; }
     .cl-ed-table input { width:100%; box-sizing:border-box; padding:6px; border:1px solid #d9cff5; border-radius:8px; font:inherit; }
+    .cl-type { display:flex; gap:10px; align-items:flex-start; padding:9px 11px; margin-top:6px; border:2px solid #e3ddf3; border-radius:12px; cursor:pointer; }
+    .cl-type:has(input:checked) { border-color:#8b5cf6; background:#f6f2ff; }
+    .cl-type small { display:block; color:#64748b; font-size:.82rem; }
+    .cl-sel { width:100%; box-sizing:border-box; padding:6px; border:2px solid #e3ddf3; border-radius:10px; font:inherit; background:#fbfaff; }
+    .cl-opt { width:100%; box-sizing:border-box; margin-top:4px; padding:4px 6px; border:2px solid #f0c987; border-radius:8px; font:inherit; font-size:.8rem; background:#fffaf0; }
     .cl-ic { border:none; background:#f3effc; border-radius:8px; cursor:pointer; padding:4px 8px; font:inherit; }
     .cl-ic:disabled { opacity:.35; cursor:default; }
   </style>
@@ -480,7 +485,12 @@
       <input type="text" id="clNewName" maxlength="60" placeholder="예: 11월 가정통신문 회수" style="width:100%;box-sizing:border-box;padding:11px;border:2px solid #d9cff5;border-radius:10px;margin:6px 0 12px;font:inherit;" onkeypress="if(event.key==='Enter') clCreate()">
       <label style="font-weight:800;">기준 날짜</label>
       <input type="date" id="clNewDate" style="width:100%;box-sizing:border-box;padding:11px;border:2px solid #d9cff5;border-radius:10px;margin:6px 0;font:inherit;">
-      <p style="font-size:.85rem;color:#64748b;">* 현재 학생 명단의 모든 학생이 체크 항목으로 자동 생성됩니다.</p>
+      <label style="font-weight:800;display:block;margin-top:10px;">체크리스트 유형</label>
+      <label class="cl-type"><input type="radio" name="clNewType" value="check" checked><span><b>✅ 체크형</b><small>누르면 체크됩니다. 칸 제목만 입력하세요. (예: 가정통신문, 동의서)</small></span></label>
+      <label class="cl-type"><input type="radio" name="clNewType" value="text"><span><b>✍️ 글씨형</b><small>칸마다 글씨를 직접 쓸 수 있습니다. (예: 메모, 점수)</small></span></label>
+      <label class="cl-type"><input type="radio" name="clNewType" value="dropdown"><span><b>🔽 드롭다운형</b><small>칸마다 선택지를 정해 두면 목록에서 골라 기록합니다. (예: 제출 / 미제출 / 지연)</small></span></label>
+      <label style="font-weight:800;display:flex;align-items:center;gap:8px;margin-top:10px;">칸 수 <input type="number" id="clNewCols" min="1" max="20" value="3" style="width:70px;padding:8px;border:2px solid #d9cff5;border-radius:10px;font:inherit;"> <span style="font-weight:500;font-size:.85rem;color:#64748b;">(나중에 늘리고 줄일 수 있어요)</span></label>
+      <p style="font-size:.85rem;color:#64748b;">* 현재 학생 명단의 모든 학생이 항목으로 자동 생성됩니다.</p>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button class="cl-btn" style="background:#eef2f6;" onclick="clClose('clNewModal')">취소</button><button class="cl-btn" style="background:#8b5cf6;color:#fff;" onclick="clCreate()">생성하기</button></div>
     </div>
   </div>
@@ -711,8 +721,8 @@
               <span id="clColsLabel" style="font-weight:800;color:#6d4fc2;"></span>
               <button class="cl-mini" style="background:#e3f1fc;color:#3d78a8;" onclick="clChangeCols(-1)">➖ 칸 줄이기</button>
               <button class="cl-mini" style="background:#e3f1fc;color:#3d78a8;" onclick="clChangeCols(1)">➕ 칸 늘리기</button>
-              <button class="cl-mini" style="background:#d9f3e8;color:#2f7a5f;" onclick="clSetAll(true)">✅ 전체 체크</button>
-              <button class="cl-mini" style="background:#eef2f6;color:#64748b;" onclick="clSetAll(false)">⬜ 전체 해제</button>
+              <span id="clSetAllBtns" style="display:inline-flex;gap:8px;"><button class="cl-mini" style="background:#d9f3e8;color:#2f7a5f;" onclick="clSetAll(true)">✅ 전체 체크</button>
+              <button class="cl-mini" style="background:#eef2f6;color:#64748b;" onclick="clSetAll(false)">⬜ 전체 해제</button></span>
               <button class="cl-mini" style="background:#fff3d6;color:#8a6410;" onclick="clPrint()">🖨️ 인쇄</button>
             </div>
           </div>
@@ -3624,25 +3634,44 @@
     }
 
     // ===== 📝 체크리스트 (원다이어리와 같은 방식) =====
-    // 저장 위치: config.checklists = [{id,name,date,cols,headers[],rows:[{sid,no,name,checked,cells[],note}]}]
+    // 저장 위치: config.checklists = [{id,name,date,type,cols,headers[],options[[]],rows:[{sid,no,name,checked,cells[],note}]}]
+    // type: 'check'(눌러서 체크) · 'text'(글씨 입력) · 'dropdown'(선택지에서 고르기) · 없음(예전에 만든 것: 맨 앞 체크 칸 + 글씨 칸)
     const CL_MAX_COLS = 20;
+    const CL_TYPES = { check: '✅ 체크형', text: '✍️ 글씨형', dropdown: '🔽 드롭다운형' };
     let clEd = { id: '', rows: [], removed: [] };
     function clList() { if (!Array.isArray(config.checklists)) config.checklists = []; return config.checklists; }
     function clCur() { const id = document.getElementById('clSelect').value; return clList().find(c => c.id === id) || null; }
     function clSave() { markAsUnsaved(-999); }
     function clClose(id) { document.getElementById(id).style.display = 'none'; }
-    function clStats(c) { const total = c.rows.length, done = c.rows.filter(r => r.checked).length; return { total, done }; }
+    function clLegacy(c) { return !c.type; }
+    function clTypeOf(c) { return c.type === 'check' || c.type === 'dropdown' ? c.type : 'text'; }
+    function clCols(c) { return c.cols || 3; }
+    function clCell(r, k) { return (r.cells || [])[k] || ''; }
+    // 한 학생이 '완료'인지: 예전 방식은 체크 칸, 새 방식은 모든 칸이 채워졌을 때
+    function clDone(c, r) { if (clLegacy(c)) return !!r.checked; for (let k = 0; k < clCols(c); k++) if (!clCell(r, k)) return false; return true; }
+    function clStats(c) { const total = c.rows.length, done = c.rows.filter(r => clDone(c, r)).length; return { total, done }; }
     // 학생 이름은 명단에서 바뀌어도 따라가도록 학생 번호(sid)로 현재 이름을 찾음
     function clName(r) { const st = r.sid != null ? students.find(s => s.id === r.sid) : null; return st ? st.name : r.name; }
     function clLabel(c) { const t = clStats(c); return c.name + ' (' + t.done + '/' + t.total + ')'; }
+    function clOpts(c, k) { return ((c.options || [])[k] || []).filter(Boolean); }
 
     function clBuildSelect(pick) {
       const sel = document.getElementById('clSelect'); if (!sel) return;
       const prev = pick !== undefined ? pick : sel.value;
       const list = clList().slice().reverse();
-      sel.innerHTML = '<option value="">- 체크리스트 주제 선택 -</option>' + list.map(c => '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(clLabel(c)) + '</option>').join('');
+      sel.innerHTML = '<option value="">- 체크리스트 주제 선택 -</option>' + list.map(c => '<option value="' + escapeHtml(c.id) + '">' + escapeHtml((c.type ? CL_TYPES[c.type].slice(0, 2) + ' ' : '') + clLabel(c)) + '</option>').join('');
       sel.value = list.some(c => c.id === prev) ? prev : '';
       clRender();
+    }
+
+    function clCellHtml(c, r, i, k) {
+      const t = clTypeOf(c), v = clCell(r, k);
+      if (t === 'check') return '<td><input type="checkbox" class="cl-cb" ' + (v ? 'checked' : '') + ' onchange="clSaveCheck(' + i + ',' + k + ',this)"></td>';
+      if (t === 'dropdown') {
+        const opts = clOpts(c, k).slice(); if (v && opts.indexOf(v) < 0) opts.push(v);
+        return '<td><select class="cl-sel" onchange="clSaveCell(' + i + ',' + k + ',this)"><option value="">-</option>' + opts.map(o => '<option value="' + escapeHtml(o) + '"' + (o === v ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('') + '</select></td>';
+      }
+      return '<td><input type="text" class="cl-in" value="' + escapeHtml(v) + '" maxlength="500" onkeydown="clKeyNav(event,this)" onchange="clSaveCell(' + i + ',' + k + ',this)"></td>';
     }
 
     function clRender() {
@@ -3655,19 +3684,23 @@
         empty.style.display = 'block'; main.style.display = 'none'; return;
       }
       empty.style.display = 'none'; main.style.display = 'block';
-      const n = c.cols || 5;
-      document.getElementById('clColsLabel').textContent = '자유 기록 칸 ' + n + '개';
+      const n = clCols(c), t = clTypeOf(c), legacy = clLegacy(c);
+      document.getElementById('clColsLabel').textContent = (legacy ? '자유 기록 칸 ' : CL_TYPES[t] + ' · 칸 ') + n + '개';
+      document.getElementById('clSetAllBtns').style.display = (t === 'check' || legacy) ? 'inline-flex' : 'none';
       document.getElementById('clTitle').textContent = '📝 ' + c.name + (c.date ? '  (' + c.date + ')' : '');
-      let th = '<tr><th style="width:50px;">번호</th><th style="width:90px;">이름</th><th style="width:56px;">체크</th>';
-      for (let k = 0; k < n; k++) th += '<th style="min-width:110px;"><input type="text" class="cl-hin" value="' + escapeHtml((c.headers || [])[k] || '') + '" placeholder="제목 입력" maxlength="30" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}" onchange="clSaveHeader(' + k + ',this)"></th>';
+      let th = '<tr><th style="width:50px;">번호</th><th style="width:90px;">이름</th>' + (legacy ? '<th style="width:56px;">체크</th>' : '');
+      for (let k = 0; k < n; k++) {
+        th += '<th style="min-width:' + (t === 'dropdown' ? 150 : 110) + 'px;"><input type="text" class="cl-hin" value="' + escapeHtml((c.headers || [])[k] || '') + '" placeholder="제목 입력" maxlength="30" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}" onchange="clSaveHeader(' + k + ',this)">'
+          + (t === 'dropdown' ? '<input type="text" class="cl-opt" value="' + escapeHtml(clOpts(c, k).join(', ')) + '" placeholder="선택지 (쉼표로 구분)" maxlength="200" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}" onchange="clSaveOptions(' + k + ',this)">' : '') + '</th>';
+      }
       th += '<th style="min-width:150px;">비고</th><th style="width:50px;">삭제</th></tr>';
       document.getElementById('clThead').innerHTML = th;
-      document.getElementById('clTable').style.minWidth = (460 + n * 90) + 'px';
+      document.getElementById('clTable').style.minWidth = (460 + n * (t === 'check' ? 80 : 120)) + 'px';
       let html = '';
       c.rows.forEach((r, i) => {
-        html += '<tr id="cl_tr_' + i + '" class="' + (r.checked ? 'cl-done' : '') + '"><td>' + escapeHtml(r.no || (i + 1)) + '</td><td>' + escapeHtml(clName(r) || '-') + '</td>'
-          + '<td><input type="checkbox" class="cl-cb" ' + (r.checked ? 'checked' : '') + ' onchange="clToggle(' + i + ',this)"></td>';
-        for (let k = 0; k < n; k++) html += '<td><input type="text" class="cl-in" value="' + escapeHtml((r.cells || [])[k] || '') + '" maxlength="500" onkeydown="clKeyNav(event,this)" onchange="clSaveCell(' + i + ',' + k + ',this)"></td>';
+        html += '<tr id="cl_tr_' + i + '" class="' + (clDone(c, r) ? 'cl-done' : '') + '"><td>' + escapeHtml(r.no || (i + 1)) + '</td><td>' + escapeHtml(clName(r) || '-') + '</td>'
+          + (legacy ? '<td><input type="checkbox" class="cl-cb" ' + (r.checked ? 'checked' : '') + ' onchange="clToggle(' + i + ',this)"></td>' : '');
+        for (let k = 0; k < n; k++) html += clCellHtml(c, r, i, k);
         html += '<td><input type="text" class="cl-in" value="' + escapeHtml(r.note || '') + '" placeholder="비고" maxlength="500" onkeydown="clKeyNav(event,this)" onchange="clSaveNote(' + i + ',this)"></td>'
           + '<td><button class="cl-del" onclick="clDelRow(' + i + ')">✖</button></td></tr>';
       });
@@ -3684,30 +3717,38 @@
     function clProgress() {
       const c = clCur(); if (!c) return;
       const t = clStats(c), pct = t.total ? Math.round(t.done * 100 / t.total) : 0;
-      document.getElementById('clProgressText').textContent = '체크 ' + t.done + ' / ' + t.total + '명 (' + pct + '%)  ·  미체크 ' + (t.total - t.done) + '명';
+      document.getElementById('clProgressText').textContent = (clLegacy(c) || clTypeOf(c) === 'check' ? '체크 ' : '완료 ') + t.done + ' / ' + t.total + '명 (' + pct + '%)  ·  미완료 ' + (t.total - t.done) + '명';
       document.getElementById('clBarFill').style.width = pct + '%';
-      const o = document.getElementById('clSelect').selectedOptions[0]; if (o) o.textContent = clLabel(c);
+      const o = document.getElementById('clSelect').selectedOptions[0]; if (o) o.textContent = (c.type ? CL_TYPES[c.type].slice(0, 2) + ' ' : '') + clLabel(c);
     }
-    function clToggle(i, cb) {
+    function clRowRefresh(i) { const c = clCur(); if (!c) return; const tr = document.getElementById('cl_tr_' + i); if (tr) tr.classList.toggle('cl-done', clDone(c, c.rows[i])); clProgress(); }
+    function clToggle(i, cb) { // 예전 방식의 맨 앞 체크 칸
       const c = clCur(); if (!c || !c.rows[i]) return;
-      c.rows[i].checked = cb.checked;
-      const tr = document.getElementById('cl_tr_' + i); if (tr) tr.classList.toggle('cl-done', cb.checked);
-      clProgress(); clSave();
+      c.rows[i].checked = cb.checked; clRowRefresh(i); clSave();
     }
-    function clSaveCell(i, k, el) { const c = clCur(); if (!c || !c.rows[i]) return; if (!Array.isArray(c.rows[i].cells)) c.rows[i].cells = []; c.rows[i].cells[k] = el.value.trim(); clSave(); }
+    function clSetCell(i, k, v) { const c = clCur(); if (!c || !c.rows[i]) return; const r = c.rows[i]; if (!Array.isArray(r.cells)) r.cells = []; while (r.cells.length <= k) r.cells.push(''); r.cells[k] = v; clRowRefresh(i); clSave(); }
+    function clSaveCheck(i, k, el) { clSetCell(i, k, el.checked ? '1' : ''); }
+    function clSaveCell(i, k, el) { clSetCell(i, k, el.value.trim()); }
     function clSaveNote(i, el) { const c = clCur(); if (!c || !c.rows[i]) return; c.rows[i].note = el.value.trim(); clSave(); }
     function clSaveHeader(k, el) { const c = clCur(); if (!c) return; if (!Array.isArray(c.headers)) c.headers = []; while (c.headers.length <= k) c.headers.push(''); c.headers[k] = el.value.trim(); clSave(); }
+    function clSaveOptions(k, el) {
+      const c = clCur(); if (!c) return; if (!Array.isArray(c.options)) c.options = []; while (c.options.length <= k) c.options.push([]);
+      const seen = {}; c.options[k] = el.value.split(/[,，\n]/).map(x => x.trim()).filter(x => x && !seen[x] && (seen[x] = true)).slice(0, 30);
+      clSave(); setTimeout(clRender, 0); // 입력칸이 바뀌는 도중에 다시 그리면 오류가 나므로 잠시 뒤에
+    }
     function clChangeCols(d) {
-      const c = clCur(); if (!c) return; const cur = c.cols || 5, next = cur + d;
+      const c = clCur(); if (!c) return; const cur = clCols(c), next = cur + d;
       if (next < 1) { alert('칸은 최소 1개는 있어야 합니다.'); return; }
       if (next > CL_MAX_COLS) { alert('칸은 최대 ' + CL_MAX_COLS + '개까지 늘릴 수 있습니다.'); return; }
-      if (d < 0 && c.rows.some(r => (r.cells || [])[cur - 1]) && !confirm('마지막 칸에 기록이 있습니다.\n칸을 줄여도 기록은 남아 있고, 다시 늘리면 보입니다.\n줄일까요?')) return;
+      if (d < 0 && c.rows.some(r => clCell(r, cur - 1)) && !confirm('마지막 칸에 기록이 있습니다.\n칸을 줄여도 기록은 남아 있고, 다시 늘리면 보입니다.\n줄일까요?')) return;
       c.cols = next; clSave(); clRender();
     }
     function clSetAll(v) {
       const c = clCur(); if (!c) return;
       if (!confirm(v ? '이 체크리스트의 모든 학생을 체크할까요?' : '이 체크리스트의 모든 체크를 해제할까요?')) return;
-      c.rows.forEach(r => r.checked = v); clSave(); clRender();
+      if (clLegacy(c)) c.rows.forEach(r => r.checked = v);
+      else c.rows.forEach(r => { r.cells = Array.isArray(r.cells) ? r.cells : []; for (let k = 0; k < clCols(c); k++) { while (r.cells.length <= k) r.cells.push(''); r.cells[k] = v ? '1' : ''; } });
+      clSave(); clRender();
     }
     function clDelRow(i) {
       const c = clCur(); if (!c || !c.rows[i]) return;
@@ -3716,14 +3757,18 @@
     }
     function clOpenNew() {
       document.getElementById('clNewName').value = ''; document.getElementById('clNewDate').value = getLocalTodayStr();
+      document.getElementById('clNewCols').value = 3;
+      const first = document.querySelector('#clNewModal input[name="clNewType"][value="check"]'); if (first) first.checked = true;
       document.getElementById('clNewModal').style.display = 'flex'; document.getElementById('clNewName').focus();
     }
     function clCreate() {
       const name = document.getElementById('clNewName').value.trim(), date = document.getElementById('clNewDate').value || getLocalTodayStr();
+      const typeEl = document.querySelector('#clNewModal input[name="clNewType"]:checked'), type = typeEl ? typeEl.value : 'check';
+      const cols = Math.min(CL_MAX_COLS, Math.max(1, parseInt(document.getElementById('clNewCols').value, 10) || 3));
       if (!name) { alert('주제 이름을 입력해 주세요.'); return; }
       if (clList().some(c => c.name === name)) { alert('이미 같은 이름의 체크리스트가 있습니다.'); return; }
       if (!students.length) { alert('학생 명단이 비어 있습니다. 설정에서 학생을 먼저 등록해 주세요.'); return; }
-      const c = { id: 'cl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, date, cols: 5, headers: [],
+      const c = { id: 'cl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, date, type, cols, headers: [], options: [],
         rows: students.map((s, i) => ({ sid: s.id, no: String(s.num || (i + 1)), name: s.name, checked: false, cells: [], note: '' })) };
       clList().push(c); clSave(); clClose('clNewModal'); clBuildSelect(c.id);
     }
@@ -3786,12 +3831,16 @@
     }
     function clPrint() {
       const c = clCur(); if (!c) { alert('인쇄할 체크리스트를 먼저 선택해 주세요.'); return; }
-      const n = c.cols || 5, t = clStats(c);
+      const n = clCols(c), t = clTypeOf(c), legacy = clLegacy(c), st = clStats(c);
       let h = '<html><head><meta charset="utf-8"><title>' + escapeHtml(c.name) + '</title><style>body{font-family:sans-serif;padding:16px;}h2{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #888;padding:3px 4px;text-align:center;height:9mm;}th{background:#eee;}@page{size:landscape;margin:10mm;}</style></head><body>';
-      h += '<h2>' + escapeHtml(c.name) + ' 체크리스트 (' + t.done + '/' + t.total + ')</h2><div style="margin-bottom:8px;">' + escapeHtml(c.date || '') + '</div><table><tr><th style="width:40px;">번호</th><th style="width:80px;">이름</th><th style="width:40px;">체크</th>';
+      h += '<h2>' + escapeHtml(c.name) + ' (' + st.done + '/' + st.total + ')</h2><div style="margin-bottom:8px;">' + escapeHtml((c.type ? CL_TYPES[c.type] + ' · ' : '') + (c.date || '')) + '</div><table><tr><th style="width:40px;">번호</th><th style="width:80px;">이름</th>' + (legacy ? '<th style="width:40px;">체크</th>' : '');
       for (let k = 0; k < n; k++) h += '<th>' + escapeHtml((c.headers || [])[k] || '') + '</th>';
       h += '<th>비고</th></tr>';
-      c.rows.forEach((r, i) => { h += '<tr><td>' + escapeHtml(r.no || (i + 1)) + '</td><td>' + escapeHtml(clName(r)) + '</td><td style="font-size:16px;">' + (r.checked ? '☑' : '☐') + '</td>'; for (let k = 0; k < n; k++) h += '<td style="text-align:left;">' + escapeHtml((r.cells || [])[k] || '') + '</td>'; h += '<td style="text-align:left;">' + escapeHtml(r.note || '') + '</td></tr>'; });
+      c.rows.forEach((r, i) => {
+        h += '<tr><td>' + escapeHtml(r.no || (i + 1)) + '</td><td>' + escapeHtml(clName(r)) + '</td>' + (legacy ? '<td style="font-size:16px;">' + (r.checked ? '☑' : '☐') + '</td>' : '');
+        for (let k = 0; k < n; k++) { const v = clCell(r, k); h += t === 'check' ? '<td style="font-size:16px;">' + (v ? '☑' : '☐') + '</td>' : '<td style="text-align:left;">' + escapeHtml(v) + '</td>'; }
+        h += '<td style="text-align:left;">' + escapeHtml(r.note || '') + '</td></tr>';
+      });
       h += '</table></body></html>';
       const w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있습니다. 팝업을 허용해 주세요.'); return; }
       w.document.write(h); w.document.close(); w.focus(); setTimeout(() => { w.print(); w.close(); }, 400);
