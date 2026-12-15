@@ -455,7 +455,8 @@
     .cl-mini { border:none; border-radius:999px; padding:6px 12px; font:inherit; font-weight:800; cursor:pointer; }
     .cl-bar { height:14px; background:#e8e4f4; border-radius:999px; overflow:hidden; margin:6px 0 14px; }
     #clBarFill { height:100%; width:0; background:linear-gradient(90deg,#b4a7ea,#8b5cf6); transition:width .25s; }
-    .cl-scroll { overflow-x:auto; }
+    .cl-scroll { overflow:auto; max-height:calc(100vh - 290px); min-height:260px; }
+    #clTable thead th { position:sticky; top:0; z-index:3; box-shadow:0 2px 0 #e3ddf3, inset 0 -1px 0 #e3ddf3; }
     #clTable { width:100%; border-collapse:collapse; }
     #clTable th, #clTable td { border:1px solid #e3ddf3; padding:7px 6px; text-align:center; }
     #clTable th { background:#f3effc; color:#5b3fb0; }
