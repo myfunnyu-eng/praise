@@ -666,7 +666,10 @@
 
   var api = window.PraiseDB = {
     userEmail: '', ready: ready, merge3: merge3, same: same, onRemote: null, exportAll: exportAll, checkFile: checkFile, importAll: importAll, newClassFile: newClassFile, archiveSave: archiveSave, archiveList: archiveList, archiveRead: archiveRead,
-    signOut: function () { return fb.authApi.signOut(fb.auth); }
+    signOut: function () { return fb.authApi.signOut(fb.auth); },
+    // 모둠: classroom/groups 한 문서에 따로 저장 (다른 앱 — 스마트 수업 포트폴리오 — 이 가져다 씀)
+    readGroups: function () { return withTimeout(fb.store.getDoc(fb.store.doc(fb.db, 'classroom', 'groups'))).then(function (s) { return s.exists() ? (s.data().groups || []) : []; }); },
+    saveGroups: function (groups) { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'groups'), { groups: groups, updatedAt: Date.now() })); }
   };
 
   /* ---------- 6. google.script.run 흉내 ---------- */
