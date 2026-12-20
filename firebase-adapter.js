@@ -669,7 +669,10 @@
     signOut: function () { return fb.authApi.signOut(fb.auth); },
     // 모둠: classroom/groups 한 문서에 따로 저장 (다른 앱 — 스마트 수업 포트폴리오 — 이 가져다 씀)
     readGroups: function () { return withTimeout(fb.store.getDoc(fb.store.doc(fb.db, 'classroom', 'groups'))).then(function (s) { return s.exists() ? (s.data().groups || []) : []; }); },
-    saveGroups: function (groups) { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'groups'), { groups: groups, updatedAt: Date.now() })); }
+    saveGroups: function (groups) { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'groups'), { groups: groups, updatedAt: Date.now() })); },
+    // 명부 연결(통합앱): classroom/rosterLink 한 문서. state = open(평소) | waiting(학년도 마감, 새 명부 기다림) | incoming(통합앱이 새 명부를 보냄)
+    readLink: function () { return ready.then(function () { return withTimeout(fb.store.getDocFromServer(fb.store.doc(fb.db, 'classroom', 'rosterLink'))); }).then(function (s) { return s.exists() ? s.data() : null; }); },
+    saveLink: function (obj) { return ready.then(function () { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'rosterLink'), obj)); }); }
   };
 
   /* ---------- 6. google.script.run 흉내 ---------- */

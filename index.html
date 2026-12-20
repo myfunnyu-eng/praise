@@ -992,6 +992,7 @@
              <button class="btn-action" style="background-color: #6c9bd1; color:#fff;" onclick="installShortcut()"><i class="fa-solid fa-desktop"></i> 바탕화면에 바로가기 만들기</button>
              <button class="btn-action" style="background-color: #8bcfa3; color:#fff;" onclick="window.open('data.html', '_blank')"><i class="fa-solid fa-database"></i> 데이터 관리 (백업·복원)</button>
              <button class="btn-action" style="background-color: #8b7bd8; color:#fff;" onclick="openYearVault()"><i class="fa-solid fa-box-archive"></i> 학년도 보관함 (새 학년도 시작)</button>
+             <button class="btn-action" style="background-color: #5b4bb7; color:#fff;" onclick="closeSchoolYear()" title="학년도 전체를 보관함과 PC 파일로 백업하고, 통합앱이 새 명부를 보낼 때까지 기다립니다"><i class="fa-solid fa-lock"></i> 학년도 마감</button>
              <button class="btn-action" style="background-color: var(--accent-red);" onclick="resetAllData()"><i class="fa-solid fa-trash-can"></i> 전체 데이터 초기화</button>
          </div>
       </div>
@@ -1857,6 +1858,7 @@
           closeSaveOverlay();
       }
       if (serverDataReady) diarySync(); // 원다이어리 오늘 숙제·행사 (켜져 있을 때)
+      if (serverDataReady) checkRosterLink(); // 통합앱 명부 연결 (마감 · 새 명부 받기)
     }
 
     function onDataLoadFailed(err) { closeSaveOverlay(); if (rolloverLoading) { rolloverLoading = false; currentSessionDate = null; setSaveStatus('error', '날짜 마감용 불러오기 실패 (1분 뒤 다시 시도)'); return; } setSaveStatus('off'); alert('데이터 불러오기 실패\n' + ((err && err.message) || '') + '\n인터넷 연결을 확인한 뒤 제어판의 [최신 상태 불러오기]를 눌러 주세요.'); renderAll(); }
@@ -3694,6 +3696,53 @@
       reloadApp();
     }
     function reloadApp() { location.reload(); }
+
+    // ---------- 학년도 마감 · 통합앱에서 새 명부 받기 ----------
+    // 마감: 보관함 + PC 파일로 백업 → rosterLink.state = waiting. 통합앱이 [새 명부 보내기]를 누르면 state = incoming + students.
+    // 칭찬밭을 열 때 incoming 이면: 학생 기록·로그·자리를 비우고 새 명부로 학생을 만든 뒤 state = open (이후 통합앱이 명부 변경을 바로 보냄).
+    async function closeSchoolYear() {
+      if (typeof PraiseDB === 'undefined' || !PraiseDB.saveLink) { alert('이 화면에서는 마감할 수 없습니다.'); return; }
+      if (!canSaveData()) return;
+      const label = (prompt('마감할 학년도 이름을 확인해 주세요.\n\n마감하면\n① 지금 학년도 전체를 보관함에 저장하고 PC에도 파일로 받습니다.\n② 통합앱에서 새 명부를 보낼 때까지 기다립니다. (학생 기록은 새 명부가 올 때 비워집니다)\n③ 마감한 뒤 쌓인 기록은 보관에 들어가지 않습니다.', schoolYearLabel()) || '').trim();
+      if (!label) return;
+      if (hasUnsaved()) { const ok = await flushSaves(); if (!ok || hasUnsaved()) { alert('아직 저장되지 않은 변경이 있습니다. 저장이 끝난 뒤 다시 눌러 주세요.'); return; } }
+      try {
+        let exists = false; try { exists = (await PraiseDB.archiveList()).some(a => a.label === label); } catch (e) {}
+        if (exists && !confirm('「' + label + '」 이름으로 이미 보관된 내용이 있습니다. 지금 내용으로 덮어쓸까요?')) return;
+        showToast('⏳ 보관하는 중… 창을 닫지 마세요.');
+        const r = await PraiseDB.archiveSave(label);
+        downloadJsonFile(await PraiseDB.exportAll(), r.label + '_마감백업');
+        await PraiseDB.saveLink({ state: 'waiting', closedLabel: r.label, closedAt: Date.now() });
+        alert('✅ 「' + r.label + '」을 마감했습니다. (학생 ' + r.students + '명 보관 · PC에 백업 파일 저장)\n\n이제 통합앱에서 새 학년도 명부를 [보내기] 하면, 칭찬밭을 열 때 학생 기록이 비워지고 새 명부가 들어옵니다.');
+        showRosterBanner({ state: 'waiting', closedLabel: r.label });
+      } catch (e) { alert('⚠️ 마감하지 못했습니다: ' + e.message); }
+    }
+    function showRosterBanner(link) {
+      let b = document.getElementById('roster-link-banner');
+      if (!link || link.state !== 'waiting') { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('div'); b.id = 'roster-link-banner'; b.style.cssText = 'position:sticky; top:0; z-index:900; background:#5b4bb7; color:#fff; padding:8px 14px; font-weight:800; text-align:center; font-size:14px;'; document.body.insertBefore(b, document.body.firstChild); }
+      b.textContent = '🔒 「' + (link.closedLabel || '') + '」 마감됨 · 통합앱에서 새 명부를 기다리는 중입니다. (마감 뒤 기록은 보관되지 않으며, 새 명부가 오면 비워집니다)';
+    }
+    async function checkRosterLink() {
+      if (typeof PraiseDB === 'undefined' || !PraiseDB.readLink) return;
+      let link = null; try { link = await PraiseDB.readLink(); } catch (e) { return; }
+      if (link && link.state === 'incoming' && Array.isArray(link.students) && link.students.length) return applyIncomingRoster(link);
+      showRosterBanner(link);
+    }
+    async function applyIncomingRoster(link) {
+      if (!canSaveData()) return;
+      if (hasUnsaved()) { const ok = await flushSaves(); if (!ok || hasUnsaved()) { alert('저장되지 않은 변경이 있어 새 명부를 넣지 못했습니다. 잠시 뒤 새로고침해 주세요.'); return; } }
+      try {
+        const file = await PraiseDB.exportAll(), t = Date.now();
+        file.students = link.students.filter(s => s && String(s.name || '').trim()).sort((a, b) => (Number(a.no) || 0) - (Number(b.no) || 0)).map((s, i) => ({ id: t + i, name: String(s.name).trim(), gender: s.gender || '', grade: String(s.grade || ''), cls: String(s.cls || ''), num: String(s.no || ''), speechCount: 0, roleDailyCheck: {}, morningDailyCheck: {}, angelCount: 0, coupons: {}, assignedRole1: '', assignedRole2: '', initialBoardLevel: 0, zeroWasteDailyCheck: {}, angelReasons: [], drawCountUsed: 0, homeworkCheck: {}, auto1DailyCheck: {}, auto2DailyCheck: {}, redCardCount: 0, redCardReasons: [], accumulatedPoints: 0, missionHistory: [], totalPraise: 0, totalRed: 0, rewardGauge: 0 }));
+        file.log = [];
+        const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; c.checklists = []; if (c.activeMenus) c.activeMenus.guideEvents = '';
+        await PraiseDB.importAll(file);
+        await PraiseDB.saveLink({ state: 'open', closedLabel: link.closedLabel || '', closedAt: link.closedAt || 0, sentAt: link.sentAt || 0, appliedAt: Date.now(), year: link.year || '' });
+        alert('✅ 통합앱에서 보낸 새 명부(' + file.students.length + '명)로 새 학년도를 시작했습니다.\n이제부터 통합앱에서 명부를 고치면 칭찬밭에도 바로 반영됩니다.');
+        reloadApp();
+      } catch (e) { alert('⚠️ 새 명부를 넣지 못했습니다: ' + e.message + '\n새로고침하면 다시 시도합니다.'); }
+    }
     // 보관된 학년도 읽기 전용 보기
     function showArchivedYear(label, f) {
       const stu = f.students || [];
