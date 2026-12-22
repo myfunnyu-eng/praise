@@ -554,6 +554,8 @@ function renderCouponTab() {
 async function importFromMain() {
   if (typeof PraiseDB === 'undefined' || !PraiseDB.readMain) { alert('이 화면에서는 가져올 수 없습니다.'); return; }
   if (serverDataReady && (hasUnsaved() || saving)) await flushSaves();
+  let act; try { act = await PraiseDB.readActive(); } catch (e) { alert('⚠️ 연결을 확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+  if (act.use === 'v2') { alert('이미 ver2로 교체했기 때문에 옛 기록을 다시 가져오지 않습니다.'); return; } // 정식 기록을 덮어쓰지 않도록
   if (!confirm('지금 쓰는 칭찬밭의 기록을 ver2로 복사할까요?\n\n· 지금 쓰는 칭찬밭은 읽기만 하고 바꾸지 않습니다.\n· ver2에서만 시험한 기록과 설정은 모두 지워지고, 복사한 내용으로 바뀝니다.')) return;
   try {
     showToast('⏳ 가져오는 중… 창을 닫지 마세요.');
@@ -565,7 +567,97 @@ async function loadAbsences() {
   if (!window.DiaryLink || !DiaryLink.absences) return;
   try { const l = await DiaryLink.absences(); if (l) { absences = l.map(x => ({ name: bareName(x.name), from: x.from, to: x.to })); renderStatsTab(); } } catch (e) { console.warn('원다이어리 출결:', e); }
 }
-function checkRosterLink() {} // ver2는 시험판이라 통합앱의 명부 보내기·학년도 마감과 연결하지 않음
+
+/* ================= 11. v1 → ver2 완전 교체 · 되돌리기 ================= */
+let live = false; try { live = localStorage.getItem('praise_active') === 'v2'; } catch (e) {}
+async function isLive() { try { return (await PraiseDB.readActive()).use === 'v2'; } catch (e) { return false; } } // 확인하지 못하면 연결하지 않음
+function drawLive() {
+  document.body.classList.toggle('live2', live);
+  $id('switch-card').innerHTML = live
+    ? '<h3>✅ 이 칭찬밭이 정식입니다</h3><div class="v2-sub">통합앱과 포트폴리오가 이곳의 기록을 읽습니다. 옛 칭찬밭(v1)은 따로 떨어져 있고 기록은 그대로 남아 있습니다.</div><div class="v2-row"><a class="v2-chip" href="../?old=1" target="_blank" style="text-decoration:none;">📦 옛 칭찬밭(v1) 열기</a><button type="button" class="v2-chip" data-sw="back">↩️ v1로 되돌리기</button></div>'
+    : '<h3>🔁 ver2로 완전 교체</h3><div class="v2-sub">누르면 ① 지금 칭찬밭(v1) 기록을 PC에 백업하고 ② ver2로 복사한 뒤 ③ 학생들이 쓰던 주소, 통합앱, 포트폴리오가 모두 ver2를 쓰게 됩니다. 학생들이 칭찬밭을 쓰지 않는 시간에 눌러 주세요.</div><div class="v2-row"><button type="button" class="v2-me" data-sw="go" style="width:auto; padding:12px 22px;">ver2로 완전 교체하기</button></div>';
+}
+const lastDay = l => l.reduce((m, s) => [].concat(s.missionHistory || [], s.angelReasons || [], s.redCardReasons || []).reduce((n, h) => (h && String(h.date) > n ? String(h.date) : n), m), '') || '없음';
+let switching = false;
+async function switchToV2() {
+  if (switching) return; switching = true;
+  try {
+    if (serverDataReady && (hasUnsaved() || saving)) await flushSaves();
+    const st = await PraiseDB.readActive(); if (st.use === 'v2') { location.reload(); return; }
+    const old = await PraiseDB.readMain(); let mine = null; try { mine = await PraiseDB.exportAll(); } catch (e) {} if (mine && !(mine.students || []).length) mine = null;
+    const keep = !!st.copiedAt && !!mine; // 한 번 교체했다가 되돌린 경우: 그때 ver2에 쌓은 기록을 지우지 않음
+    const info = '\n\nv1: 학생 ' + old.students.length + '명, 마지막 기록 ' + lastDay(old.students) + (mine ? '\nver2: 학생 ' + mine.students.length + '명, 마지막 기록 ' + lastDay(mine.students) : '');
+    if (!confirm(keep
+      ? 'ver2로 다시 교체할까요?' + info + '\n\n예전에 교체했을 때의 ver2 기록을 그대로 이어 씁니다. v1에서 새로 적은 기록은 넘어오지 않습니다.\n(v1 기록으로 바꾸려면 [취소]를 누르고 [지금 쓰는 칭찬밭 기록 가져오기]를 먼저 눌러 주세요.)'
+      : 'ver2로 완전 교체할까요?' + info + '\n\n· v1 기록을 ver2로 복사합니다. ver2에서 시험한 기록은 지워집니다.\n· 두 기록 모두 먼저 PC에 백업 파일로 저장합니다.\n· v1 기록은 지우지 않으며, 나중에 되돌릴 수 있습니다.')) return;
+    const day = getLocalTodayStr(); downloadJsonFile(old, 'v1_교체전백업_' + day); if (mine) { await new Promise(r => setTimeout(r, 800)); downloadJsonFile(mine, 'ver2_교체전백업_' + day); }
+    if (!confirm('백업 파일이 다운로드 폴더에 저장되었는지 확인해 주세요.\n\n저장되었으면 [확인]을 눌러 교체를 시작합니다.')) return;
+    showToast('⏳ 교체하는 중… 창을 닫지 마세요.');
+    const n = await PraiseDB.switchTo2(!keep);
+    alert('✅ ver2로 교체했습니다. (학생 ' + n + '명)\n\n통합앱과 포트폴리오가 열려 있으면 새로고침해 주세요.'); location.reload();
+  } catch (e) { alert('⚠️ 교체하지 못했습니다: ' + e.message + '\n\n지금 쓰는 칭찬밭(v1)은 그대로 쓸 수 있습니다. 잠시 뒤 다시 눌러 주세요.'); }
+  finally { switching = false; }
+}
+async function switchBack() {
+  if (!confirm('v1로 되돌릴까요?\n\n· 학생들이 쓰던 주소, 통합앱, 포트폴리오가 다시 v1을 씁니다.\n· 교체한 뒤 ver2에 적은 기록은 v1로 넘어가지 않습니다. (ver2에 그대로 남습니다)')) return;
+  try { if (serverDataReady && (hasUnsaved() || saving)) await flushSaves(); await PraiseDB.switchTo1(); alert('v1로 되돌렸습니다. 통합앱과 포트폴리오가 열려 있으면 새로고침해 주세요.'); location.replace('../'); }
+  catch (e) { alert('⚠️ 되돌리지 못했습니다: ' + e.message); }
+}
+$id('switch-card').addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if (b) (b.dataset.sw === 'go' ? switchToV2 : switchBack)(); });
+drawLive();
+if (typeof PraiseDB !== 'undefined' && PraiseDB.watchActive) PraiseDB.watchActive(async d => {
+  const was = live; live = d.use === 'v2';
+  try { if (live) localStorage.setItem('praise_active', 'v2'); else localStorage.removeItem('praise_active'); } catch (e) {}
+  drawLive(); if (live && !was && serverDataReady) checkRosterLink();
+  if (was && !live && !switching) { if (serverDataReady && hasUnsaved()) await flushSaves(); location.replace('../'); } // 되돌린 뒤: 이 기기도 v1로
+});
+
+/* ---------- 학년도 마감 · 통합앱에서 새 명부 받기 (교체한 뒤에만) ---------- */
+async function closeSchoolYear() {
+  if (typeof PraiseDB === 'undefined' || !PraiseDB.saveLink) { alert('이 화면에서는 마감할 수 없습니다.'); return; }
+  if (!canSaveData()) return;
+  if (!(await isLive())) { alert('ver2로 교체한 뒤에 쓸 수 있습니다.'); return; }
+  const label = (prompt('마감할 학년도 이름을 확인해 주세요.\n\n마감하면\n① 지금 학년도 전체를 보관함에 저장하고 PC에도 파일로 받습니다.\n② 통합앱에서 새 명부를 보낼 때까지 기다립니다. (학생 기록은 새 명부가 올 때 비워집니다)\n③ 마감한 뒤 쌓인 기록은 보관에 들어가지 않습니다.', schoolYearLabel()) || '').trim();
+  if (!label) return;
+  if (hasUnsaved()) { const ok = await flushSaves(); if (!ok || hasUnsaved()) { alert('아직 저장되지 않은 변경이 있습니다. 저장이 끝난 뒤 다시 눌러 주세요.'); return; } }
+  try {
+    let exists = false; try { exists = (await PraiseDB.archiveList()).some(a => a.label === label); } catch (e) {}
+    if (exists && !confirm('「' + label + '」 이름으로 이미 보관된 내용이 있습니다. 지금 내용으로 덮어쓸까요?')) return;
+    showToast('⏳ 보관하는 중… 창을 닫지 마세요.');
+    const r = await PraiseDB.archiveSave(label);
+    downloadJsonFile(await PraiseDB.exportAll(), r.label + '_마감백업');
+    await PraiseDB.saveLink({ state: 'waiting', closedLabel: r.label, closedAt: Date.now() });
+    alert('✅ 「' + r.label + '」을 마감했습니다. (학생 ' + r.students + '명 보관 · PC에 백업 파일 저장)\n\n이제 통합앱에서 새 학년도 명부를 [보내기] 하면, 칭찬밭을 열 때 학생 기록이 비워지고 새 명부가 들어옵니다.');
+    showRosterBanner({ state: 'waiting', closedLabel: r.label });
+  } catch (e) { alert('⚠️ 마감하지 못했습니다: ' + e.message); }
+}
+function showRosterBanner(link) {
+  let b = document.getElementById('roster-link-banner');
+  if (!link || link.state !== 'waiting') { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'roster-link-banner'; b.style.cssText = 'position:sticky; top:0; z-index:900; background:#5b4bb7; color:#fff; padding:8px 14px; font-weight:800; text-align:center; font-size:14px;'; document.body.insertBefore(b, document.body.firstChild); }
+  b.textContent = '🔒 「' + (link.closedLabel || '') + '」 마감됨 · 통합앱에서 새 명부를 기다리는 중입니다. (마감 뒤 기록은 보관되지 않으며, 새 명부가 오면 비워집니다)';
+}
+async function checkRosterLink() {
+  if (typeof PraiseDB === 'undefined' || !PraiseDB.readLink) return;
+  if (!(await isLive())) return; // 시험판일 때는 통합앱과 연결하지 않음
+  let link = null; try { link = await PraiseDB.readLink(); } catch (e) { return; }
+  if (link && link.state === 'incoming' && Array.isArray(link.students) && link.students.length) return applyIncomingRoster(link);
+  showRosterBanner(link);
+}
+async function applyIncomingRoster(link) {
+  if (!canSaveData()) return;
+  if (hasUnsaved()) { const ok = await flushSaves(); if (!ok || hasUnsaved()) { alert('저장되지 않은 변경이 있어 새 명부를 넣지 못했습니다. 잠시 뒤 새로고침해 주세요.'); return; } }
+  try {
+    const file = await PraiseDB.exportAll(), t = Date.now();
+    file.students = link.students.filter(s => s && String(s.name || '').trim()).sort((a, b) => (Number(a.no) || 0) - (Number(b.no) || 0)).map((s, i) => ({ id: t + i, name: String(s.name).trim(), gender: s.gender || '', grade: String(s.grade || ''), cls: String(s.cls || ''), num: String(s.no || ''), speechCount: 0, roleDailyCheck: {}, morningDailyCheck: {}, angelCount: 0, coupons: {}, assignedRole1: '', assignedRole2: '', initialBoardLevel: 0, zeroWasteDailyCheck: {}, angelReasons: [], drawCountUsed: 0, homeworkCheck: {}, auto1DailyCheck: {}, auto2DailyCheck: {}, redCardCount: 0, redCardReasons: [], accumulatedPoints: 0, missionHistory: [], totalPraise: 0, totalRed: 0, rewardGauge: 0 }));
+    file.log = [];
+    const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; c.checklists = []; if (c.activeMenus) c.activeMenus.guideEvents = '';
+    await PraiseDB.importAll(file);
+    await PraiseDB.saveLink({ state: 'open', closedLabel: link.closedLabel || '', closedAt: link.closedAt || 0, sentAt: link.sentAt || 0, appliedAt: Date.now(), year: link.year || '' });
+    alert('✅ 통합앱에서 보낸 새 명부(' + file.students.length + '명)로 새 학년도를 시작했습니다.\n이제부터 통합앱에서 명부를 고치면 칭찬밭에도 바로 반영됩니다.');
+    reloadApp();
+  } catch (e) { alert('⚠️ 새 명부를 넣지 못했습니다: ' + e.message + '\n새로고침하면 다시 시도합니다.'); }
+}
 
 $id('mission-manager').addEventListener('click', missionManagerClick); $id('self-switches').addEventListener('click', missionManagerClick); $id('mission-manager').addEventListener('change', missionManagerChange);
 $id('st-nav').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { SV.view = b.dataset.v; renderStatsTab(); } });

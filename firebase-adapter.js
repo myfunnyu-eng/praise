@@ -672,6 +672,9 @@
     // 모둠: classroom/groups 한 문서에 따로 저장 (다른 앱 — 스마트 수업 포트폴리오 — 이 가져다 씀)
     readGroups: function () { return withTimeout(fb.store.getDoc(fb.store.doc(fb.db, 'classroom', 'groups'))).then(function (s) { return s.exists() ? (s.data().groups || []) : []; }); },
     saveGroups: function (groups) { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'groups'), { groups: groups, updatedAt: Date.now() })); },
+    // 어느 칭찬밭이 정식인지: classroom/active { use: 'v2' }. 없으면 v1. ver2 설정의 [완전 교체] 버튼만 바꿈
+    readActive: function () { return ready.then(function () { return withTimeout(fb.store.getDocFromServer(fb.store.doc(fb.db, 'classroom', 'active'))); }).then(function (s) { return s.exists() ? s.data() : {}; }); },
+    watchActive: function (cb) { ready.then(function () { fb.store.onSnapshot(fb.store.doc(fb.db, 'classroom', 'active'), { includeMetadataChanges: true }, function (s) { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) cb(s.exists() ? s.data() : {}); }, function (e) { console.warn('전환 상태 확인:', e); }); }); },
     // 명부 연결(통합앱): classroom/rosterLink 한 문서. state = open(평소) | waiting(학년도 마감, 새 명부 기다림) | incoming(통합앱이 새 명부를 보냄)
     readLink: function () { return ready.then(function () { return withTimeout(fb.store.getDocFromServer(fb.store.doc(fb.db, 'classroom', 'rosterLink'))); }).then(function (s) { return s.exists() ? s.data() : null; }); },
     saveLink: function (obj) { return ready.then(function () { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'rosterLink'), obj)); }); }

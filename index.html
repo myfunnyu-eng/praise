@@ -8,6 +8,11 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <meta name="theme-color" content="#ff9a76">
+  <script>
+    // ver2 로 완전 교체한 뒤에는 이 주소에서 ver2 를 엶. 옛 기록은 ?old=1 로만 봄
+    var OLD_VIEW = /[?&]old=1/.test(location.search);
+    try { if (!OLD_VIEW && localStorage.getItem('praise_active') === 'v2') location.replace('v2/'); } catch (e) {}
+  </script>
   <script src="firebase-config.js"></script>
   <script src="firebase-adapter.js"></script>
   <script src="diary-link.js"></script>
@@ -993,7 +998,7 @@
              <button class="btn-action" style="background-color: #6c9bd1; color:#fff;" onclick="installShortcut()"><i class="fa-solid fa-desktop"></i> 바탕화면에 바로가기 만들기</button>
              <button class="btn-action" style="background-color: #8bcfa3; color:#fff;" onclick="window.open('data.html', '_blank')"><i class="fa-solid fa-database"></i> 데이터 관리 (백업·복원)</button>
              <button class="btn-action" style="background-color: #8b7bd8; color:#fff;" onclick="openYearVault()"><i class="fa-solid fa-box-archive"></i> 학년도 보관함 (새 학년도 시작)</button>
-             <button class="btn-action" style="background-color: #5b4bb7; color:#fff;" onclick="closeSchoolYear()" title="학년도 전체를 보관함과 PC 파일로 백업하고, 통합앱이 새 명부를 보낼 때까지 기다립니다"><i class="fa-solid fa-lock"></i> 학년도 마감</button>
+             <button class="btn-action" id="btn-close-year" style="background-color: #5b4bb7; color:#fff;" onclick="closeSchoolYear()" title="학년도 전체를 보관함과 PC 파일로 백업하고, 통합앱이 새 명부를 보낼 때까지 기다립니다"><i class="fa-solid fa-lock"></i> 학년도 마감</button>
              <button class="btn-action" style="background-color: var(--accent-red);" onclick="resetAllData()"><i class="fa-solid fa-trash-can"></i> 전체 데이터 초기화</button>
          </div>
       </div>
@@ -3715,9 +3720,21 @@
     // ---------- 학년도 마감 · 통합앱에서 새 명부 받기 ----------
     // 마감: 보관함 + PC 파일로 백업 → rosterLink.state = waiting. 통합앱이 [새 명부 보내기]를 누르면 state = incoming + students.
     // 칭찬밭을 열 때 incoming 이면: 학생 기록·로그·자리를 비우고 새 명부로 학생을 만든 뒤 state = open (이후 통합앱이 명부 변경을 바로 보냄).
+    // ver2 로 교체했으면 v1 은 통합앱·명부 연결을 하지 않음. 확인하지 못했을 때도 연결하지 않음
+    async function movedToV2() { try { return (await PraiseDB.readActive()).use === 'v2'; } catch (e) { return true; } }
+    if (typeof PraiseDB !== 'undefined' && PraiseDB.watchActive) PraiseDB.watchActive(async d => {
+      const moved = d.use === 'v2';
+      try { if (moved) localStorage.setItem('praise_active', 'v2'); else localStorage.removeItem('praise_active'); } catch (e) {}
+      document.getElementById('btn-close-year').style.display = moved ? 'none' : '';
+      let b = document.getElementById('old-view-banner');
+      if (!moved) { if (b) b.remove(); return; }
+      if (!OLD_VIEW) { if (serverDataReady && hasUnsaved()) await flushSaves(); location.replace('v2/'); return; }
+      if (!b) { b = document.createElement('div'); b.id = 'old-view-banner'; b.style.cssText = 'background:#555; color:#fff; padding:8px 14px; font-weight:800; text-align:center; font-size:14px;'; b.textContent = '📦 옛 칭찬밭(v1)입니다. 통합앱과 연결되어 있지 않으며, 여기서 고친 것은 새 칭찬밭에 들어가지 않습니다.'; document.body.insertBefore(b, document.body.firstChild); }
+    });
     async function closeSchoolYear() {
       if (typeof PraiseDB === 'undefined' || !PraiseDB.saveLink) { alert('이 화면에서는 마감할 수 없습니다.'); return; }
       if (!canSaveData()) return;
+      if (await movedToV2()) { alert('ver2로 교체했거나 연결을 확인하지 못해 여기서는 마감할 수 없습니다.'); return; }
       const label = (prompt('마감할 학년도 이름을 확인해 주세요.\n\n마감하면\n① 지금 학년도 전체를 보관함에 저장하고 PC에도 파일로 받습니다.\n② 통합앱에서 새 명부를 보낼 때까지 기다립니다. (학생 기록은 새 명부가 올 때 비워집니다)\n③ 마감한 뒤 쌓인 기록은 보관에 들어가지 않습니다.', schoolYearLabel()) || '').trim();
       if (!label) return;
       if (hasUnsaved()) { const ok = await flushSaves(); if (!ok || hasUnsaved()) { alert('아직 저장되지 않은 변경이 있습니다. 저장이 끝난 뒤 다시 눌러 주세요.'); return; } }
@@ -3740,6 +3757,7 @@
     }
     async function checkRosterLink() {
       if (typeof PraiseDB === 'undefined' || !PraiseDB.readLink) return;
+      if (await movedToV2()) return;
       let link = null; try { link = await PraiseDB.readLink(); } catch (e) { return; }
       if (link && link.state === 'incoming' && Array.isArray(link.students) && link.students.length) return applyIncomingRoster(link);
       showRosterBanner(link);

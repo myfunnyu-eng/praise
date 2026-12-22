@@ -112,3 +112,6 @@ nav.tab-bar button.nav-main[data-g=today].active { background: #ffe07a !importan
 .mine .v2-card { border-width: 3px; border-radius: 26px; box-shadow: 0 5px 0 rgba(90, 140, 180, .13); } .mine .v2-two > .v2-card:nth-child(1) { border-color: #bfe0fb; } .mine .v2-two > .v2-card:nth-child(2) { border-color: #c4ecc9; } .mine .v2-three > .v2-card:nth-child(1) { border-color: #ffe3a3; } .mine .v2-three > .v2-card:nth-child(2) { border-color: #ffd5dc; } .mine .v2-three > .v2-card:nth-child(3) { border-color: #dccff7; }
 @media (max-width: 760px) { .v2-hero { gap: 12px; padding: 12px 14px; } .v2-plant { font-size: 2.8rem; width: 76px; height: 76px; flex-basis: 76px; } nav.tab-bar button.nav-main { font-size: 1.05rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+
+/* 교체 전/후에만 보이는 것 */
+body.live2 .v2-badge, body.live2 #btn-import-main, body:not(.live2) #btn-close-year { display: none; }

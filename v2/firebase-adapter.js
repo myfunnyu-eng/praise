@@ -616,6 +616,25 @@
     });
   }
 
+  // v1 → ver2 완전 교체. 기록·모둠·명부 연결을 모두 옮긴 뒤 맨 마지막에 표시(classroom/active)를 바꾸므로, 중간에 끊기면 v1 이 그대로 정식임
+  async function switchTo2(copy) {
+    await ready; var S = fb.store, ref = function (n) { return S.doc(fb.db, 'classroom', n); }, get = function (n) { return withTimeout(S.getDocFromServer(ref(n))); };
+    if (copy) {
+      await importAll(await readMain());
+      var g = await get('groups'), l = await get('rosterLink');
+      await withTimeout(S.setDoc(ref('groups-v2'), { groups: g.exists() ? g.data().groups || [] : [], updatedAt: Date.now() }));
+      await withTimeout(S.setDoc(ref('rosterLink-v2'), l.exists() ? l.data() : { state: 'open' }));
+    }
+    var n = (await exportAll()).students.length; if (!n) throw new Error('ver2에 학생이 없습니다.');
+    var a = (await get('active')), old = a.exists() ? a.data() : {};
+    await withTimeout(S.setDoc(ref('active'), { use: 'v2', at: Date.now(), copiedAt: copy ? Date.now() : old.copiedAt || Date.now() }));
+    return n;
+  }
+  async function switchTo1() {
+    await ready; var r = fb.store.doc(fb.db, 'classroom', 'active'), s = await withTimeout(fb.store.getDocFromServer(r));
+    await withTimeout(fb.store.setDoc(r, { use: 'v1', at: Date.now(), copiedAt: (s.exists() && s.data().copiedAt) || 0 }));
+  }
+
   /* ---------- 학년도 보관함: 한 학년도 전체(exportAll 내용)를 classroom/archive/years/<이름>/parts 에 나눠 저장 ---------- */
   function archiveName(label) {
     var name = String(label || '').trim().replace(/[\/\\.#$\[\]]/g, '-').slice(0, 40);
@@ -643,20 +662,22 @@
       return { label: name, students: file.students.length };
     });
   }
-  async function archiveReadRaw(name) {
-    var snap = await withTimeout(fb.store.getDocsFromServer(archivePartsRef(name)));
+  async function archiveReadRaw(name, root) {
+    var snap = await withTimeout(fb.store.getDocsFromServer(root ? fb.store.collection(fb.db, 'classroom', root, 'years', name, 'parts') : archivePartsRef(name)));
     return snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return a.k - b.k; }).map(function (p) { return p.data; }).join('');
   }
+  // v1 에서 보관한 지난 학년도(classroom/archive)도 함께 보여 줌 (읽기만)
   function archiveList() {
     return inOrder(async function () {
-      var snap = await withTimeout(fb.store.getDocsFromServer(fb.store.collection(fb.db, 'classroom', 'archive-v2', 'years')));
-      return snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return String(b.savedAt).localeCompare(String(a.savedAt)); });
+      var two = await withTimeout(Promise.all(['archive-v2', 'archive'].map(function (a) { return fb.store.getDocsFromServer(fb.store.collection(fb.db, 'classroom', a, 'years')); })));
+      var mine = two[0].docs.map(function (d) { return d.data(); }), names = mine.map(function (a) { return a.label; });
+      return mine.concat(two[1].docs.map(function (d) { return d.data(); }).filter(function (a) { return names.indexOf(a.label) < 0; })).sort(function (a, b) { return String(b.savedAt).localeCompare(String(a.savedAt)); });
     });
   }
   function archiveRead(label) {
     var name = archiveName(label);
     return inOrder(async function () {
-      var text = await archiveReadRaw(name);
+      var text = await archiveReadRaw(name) || await archiveReadRaw(name, 'archive');
       if (!text) throw new Error('보관된 내용을 찾지 못했습니다.');
       var file = JSON.parse(text); checkFile(file); return file;
     });
@@ -686,6 +707,10 @@
     // 모둠: classroom/groups 한 문서에 따로 저장 (다른 앱 — 스마트 수업 포트폴리오 — 이 가져다 씀)
     readGroups: function () { return withTimeout(fb.store.getDoc(fb.store.doc(fb.db, 'classroom', 'groups-v2'))).then(function (s) { return s.exists() ? s : withTimeout(fb.store.getDoc(fb.store.doc(fb.db, 'classroom', 'groups'))); }).then(function (s) { return s.exists() ? (s.data().groups || []) : []; }); },
     saveGroups: function (groups) { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'groups-v2'), { groups: groups, updatedAt: Date.now() })); },
+    // 어느 칭찬밭이 정식인지: classroom/active { use: 'v2' }. 없으면 v1. ver2 설정의 [완전 교체] 버튼만 바꿈
+    readActive: function () { return ready.then(function () { return withTimeout(fb.store.getDocFromServer(fb.store.doc(fb.db, 'classroom', 'active'))); }).then(function (s) { return s.exists() ? s.data() : {}; }); },
+    watchActive: function (cb) { ready.then(function () { fb.store.onSnapshot(fb.store.doc(fb.db, 'classroom', 'active'), { includeMetadataChanges: true }, function (s) { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) cb(s.exists() ? s.data() : {}); }, function (e) { console.warn('전환 상태 확인:', e); }); }); },
+    switchTo2: switchTo2, switchTo1: switchTo1,
     // 명부 연결(통합앱): classroom/rosterLink 한 문서. state = open(평소) | waiting(학년도 마감, 새 명부 기다림) | incoming(통합앱이 새 명부를 보냄)
     readLink: function () { return ready.then(function () { return withTimeout(fb.store.getDocFromServer(fb.store.doc(fb.db, 'classroom', 'rosterLink-v2'))); }).then(function (s) { return s.exists() ? s.data() : null; }); },
     saveLink: function (obj) { return ready.then(function () { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'rosterLink-v2'), obj)); }); }
