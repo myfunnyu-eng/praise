@@ -1,0 +1,527 @@
+/* 칭찬밭 ver2: 메뉴 · 미션 · 통계 · 학생이 보는 통계 · 쿠폰 셀프 발급
+ * index.html 의 students, config 와 저장 함수(markAsUnsaved 등)를 함께 씁니다. */
+'use strict';
+const $id = id => document.getElementById(id), esc = v => escapeHtml(v);
+
+/* ================= 1. 메뉴: 오늘 / 체크 / 칭찬·지도 / 통계 / 도구 / 설정 ================= */
+const NAV = {
+  today: [['guide', '☀️ 오늘의 안내']],
+  check: [['onepass', '✅ 셀프체크'], ['missions', '🎯 미션'], ['homework', '📝 숙제'], ['role', '🧹 1인 1역'], ['checklist', '📋 체크리스트']],
+  praise: [['speech', '📢 발표 칭찬'], ['angel', '😇 천사 칭찬'], ['redcard', '🚨 레드카드']],
+  stats: [['stats', '📊 통계', 1]],
+  tools: [['timer', '⏱️ 타이머'], ['seat', '🪑 자리 바꾸기'], ['coupon', '🎟️ 쿠폰·보상', 1]],
+  setup: [['control', '🎛️ 제어판', 1], ['settings', '⚙️ 설정', 1]]
+};
+const navLast = {};
+function navGo(group) { const l = NAV[group], t = l.find(x => x[0] === navLast[group]) || l[0]; navOpen(t[0]); }
+function navOpen(tab) { const t = [].concat(...Object.values(NAV)).find(x => x[0] === tab); if (t && t[2]) requestAdminTab(tab); else switchTab(tab); }
+function navPaint(tab) {
+  const g = Object.keys(NAV).find(k => NAV[k].some(t => t[0] === tab)) || 'today';
+  if (navLast.now !== tab) window.scrollTo(0, 0);
+  navLast[g] = navLast.now = tab;
+  document.querySelectorAll('.nav-main').forEach(b => b.classList.toggle('active', b.dataset.g === g));
+  const box = $id('subtabs'); box.style.display = NAV[g].length > 1 ? 'flex' : 'none';
+  box.innerHTML = NAV[g].map(t => '<button type="button" class="' + (t[0] === tab ? 'active' : '') + '" onclick="navOpen(\'' + t[0] + '\')">' + t[1] + '</button>').join('');
+}
+
+/* ================= 2. 미션 (몇 개든 만들 수 있음) =================
+ * config.missions = [{id, name, icon}] · 켜고 끄기 = config.activeMenus[id]
+ * 처음부터 있던 네 가지는 예전 저장 칸을 그대로 쓰고, 새로 만든 미션은 st.missionCheck[id] = {mon: true} 에 저장 */
+const OLD_MISSION = {
+  morning: ['morningDailyCheck', '아침활동'], zerowaste: ['zeroWasteDailyCheck', '잔반 ZERO'],
+  auto1: ['auto1DailyCheck', '자율 미션 1'], auto2: ['auto2DailyCheck', '자율 미션 2']
+};
+const WEEK = [['mon', '월'], ['tue', '화'], ['wed', '수'], ['thu', '목'], ['fri', '금']];
+let missionPick = '';
+function missionDefaults() { return [{ id: 'morning', name: '아침 활동', icon: '☀️' }, { id: 'zerowaste', name: '잔반 ZERO', icon: '🍽️' }, { id: 'auto1', name: config.autoMission1Name, icon: '⭐' }, { id: 'auto2', name: config.autoMission2Name, icon: '❤️' }]; }
+function missionList() { return Array.isArray(config.missions) ? config.missions : missionDefaults(); }
+function missionMap(st, m) { return (OLD_MISSION[m.id] ? st[OLD_MISSION[m.id][0]] : (st.missionCheck || {})[m.id]) || {}; }
+function missionCat(m) { return OLD_MISSION[m.id] ? OLD_MISSION[m.id][1] : 'mid:' + m.id; }
+function missionTitle(m, day) { return m.id === 'morning' ? ((config.morningMissions || {})[day] || '아침활동') : m.id === 'zerowaste' ? '잔반 없는 날 달성' : m.name; }
+function toggleMission(stId, mId) {
+  const st = students.find(s => s.id === stId), m = missionList().find(x => x.id === mId), day = getTodayKey(); if (!st || !m) return;
+  if (!config.activeMenus[m.id]) { alert('이 미션은 지금 꺼져 있어요. [설정 → 제어판]에서 켤 수 있습니다.'); return; }
+  const map = Object.assign({}, missionMap(st, m)); map[day] = !map[day];
+  if (OLD_MISSION[m.id]) st[OLD_MISSION[m.id][0]] = map; else st.missionCheck = Object.assign({}, st.missionCheck, { [m.id]: map });
+  syncTodayMissionHistory(st); markAsUnsaved(st.id);
+}
+function renderMissionTab() {
+  const list = missionList(), box = $id('mission-chips'), grid = $id('mission-grid');
+  if (!list.some(m => m.id === missionPick)) missionPick = (list.find(m => config.activeMenus[m.id]) || list[0] || {}).id || '';
+  box.innerHTML = list.map(m => '<button type="button" class="v2-chip ' + (m.id === missionPick ? 'on' : '') + '" data-m="' + esc(m.id) + '">' + esc(m.icon || '🎯') + ' ' + esc(m.name) + (config.activeMenus[m.id] ? '' : ' (꺼짐)') + '</button>').join('') + '<button type="button" class="v2-link" onclick="navOpen(\'control\')">미션 만들기·켜고 끄기</button>';
+  box.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { missionPick = b.dataset.m; renderMissionTab(); } };
+  const m = list.find(x => x.id === missionPick);
+  if (!m) { grid.innerHTML = '<div class="v2-none">미션이 없습니다.</div>'; return; }
+  fillSeatGrid(grid, st => {
+    const card = document.createElement('div'), map = missionMap(st, m); card.className = 'student-card clickable-card';
+    card.onclick = () => { toggleMission(st.id, m.id); renderMissionTab(); };
+    card.innerHTML = '<div class="student-name">' + nameBlock(st) + '</div><div class="day-check-group" style="margin-top:6px;">' + WEEK.map(d => '<span class="day-btn ' + (map[d[0]] ? 'checked' : '') + '">' + d[1] + '</span>').join('') + '</div>';
+    return card;
+  }, false);
+}
+function sw(key, on) { return '<button type="button" class="switch-btn ' + (on ? 'on' : 'off') + '" data-sw="' + esc(key) + '">' + (on ? 'ON' : 'OFF') + '</button>'; }
+function renderMissionManager() {
+  const box = $id('mission-manager'); if (!box) return;
+  box.innerHTML = missionList().map(m => '<div class="v2-mrow">' + sw(m.id, config.activeMenus[m.id]) +
+    '<input class="v2-in" data-icon="' + esc(m.id) + '" value="' + esc(m.icon || '🎯') + '" maxlength="4" style="width:58px; text-align:center;" aria-label="그림">' +
+    '<input class="v2-in" data-name="' + esc(m.id) + '" value="' + esc(m.name) + '" maxlength="20" style="flex:1 1 160px;" aria-label="미션 이름">' +
+    '<button type="button" class="v2-del" data-del="' + esc(m.id) + '">목록에서 빼기</button></div>').join('') +
+    '<div class="v2-mrow" style="border:0;"><button type="button" class="btn-action" data-add="1">+ 미션 추가</button><span class="v2-sub" style="margin:0;">요일별 아침 활동 내용은 [설정]에서 고칩니다. 목록에서 빼도 지난 기록과 점수는 남습니다.</span></div>';
+  $id('self-switches').innerHTML = [['selfStats', '학생이 [나의 기록] 보기'], ['selfRed', '나의 기록에 레드카드 항목도 보이기'], ['selfCoupon', '쿠폰을 학생이 직접 고르기']].map(x => '<div class="v2-mrow">' + sw(x[0], selfOn(x[0])) + '<b>' + x[1] + '</b></div>').join('');
+}
+function selfOn(k) { return config.activeMenus[k] !== false; } // 기본값: 켜짐
+function missionManagerClick(e) {
+  const s = e.target.closest('[data-sw]'), d = e.target.closest('[data-del]'), a = e.target.closest('[data-add]');
+  if (!(s || d || a) || !canSaveData()) return;
+  if (s) { const k = s.dataset.sw; config.activeMenus[k] = /^self/.test(k) ? !selfOn(k) : !config.activeMenus[k]; }
+  if (d) {
+    const m = missionList().find(x => x.id === d.dataset.del);
+    if (!m || !confirm('「' + m.name + '」 미션을 목록에서 뺄까요?\n지난 기록과 점수는 그대로 남습니다.')) return;
+    config.missions = missionList().filter(x => x !== m); config.activeMenus[m.id] = false;
+  }
+  if (a) { const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); config.missions = missionList().concat({ id: id, name: '새 미션', icon: '🎯' }); config.activeMenus[id] = true; }
+  markAsUnsaved(-999); renderMissionManager(); renderMissionTab();
+  if (a) { const l = $id('mission-manager').querySelectorAll('[data-name]'), el = l[l.length - 1]; el.focus(); el.select(); }
+}
+function missionManagerChange(e) {
+  const id = e.target.dataset.name || e.target.dataset.icon; if (!id || !canSaveData()) return;
+  const v = e.target.value.trim(), f = e.target.dataset.name ? 'name' : 'icon';
+  if (!v) { renderMissionManager(); return; }
+  config.missions = missionList().map(m => m.id === id ? Object.assign({}, m, { [f]: v }) : m);
+  if (f === 'name' && id === 'auto1') config.autoMission1Name = v;
+  if (f === 'name' && id === 'auto2') config.autoMission2Name = v;
+  markAsUnsaved(-999); syncAllTodayMissionHistory(); renderMissionTab();
+}
+
+/* ================= 3. 셈: 실천율 =================
+ * 실천율 = 체크한 것 ÷ 반에서 그날 확인한 것. 반 학생의 20% 이상이 체크한 날(숙제는 숙제마다)만 '확인한 날'로 봄.
+ * 결석한 날(원다이어리 출결)과 전입 앞의 날은 빼고, 오늘 것은 체크했을 때만 셈. */
+let absences = []; // [{name, from, to}] 원다이어리에서 읽은 결석. 저장하지 않음
+const bareName = n => String(n || '').replace(/^\s*\d+\s*(?:번)?[.)\s]*\s*/, '').trim();
+function dayAdd(d, n) { const p = d.split('-').map(Number), x = new Date(p[0], p[1] - 1, p[2] + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
+function dayOfWeek(d) { const p = d.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).getDay(); }
+function areaOf(h) {
+  if (h.mid) return 'mid:' + h.mid;
+  if (h.category === '숙제') return 'hw'; if (h.category === '1인 1역') return 'role';
+  if (h.category === '아침활동') return 'morning'; if (h.category === '잔반 ZERO') return 'zerowaste';
+  if (/^자율 미션/.test(h.category || '')) return 't:' + (h.title || h.category); // 이름을 바꿔 쓰는 칸이라 이름마다 따로 셈
+  return null;
+}
+function areaLabel(a, B) {
+  if (a === 'hw') return '숙제'; if (a === 'role') return '1인 1역'; if (a === 'morning') return '아침 활동'; if (a === 'zerowaste') return '잔반 ZERO';
+  if (a.indexOf('mid:') === 0) { const m = missionList().find(x => 'mid:' + x.id === a); return m ? m.name : (B.titles[a] || '미션'); }
+  return a.slice(2);
+}
+function buildStats() {
+  const B = { today: getLocalTodayStr(), units: {}, mine: new Map(), titles: {}, first: new Map(), days: [], areas: [] }, dayWho = {};
+  const see = (st, d) => { (dayWho[d] = dayWho[d] || new Set()).add(st.id); const f = B.first.get(st.id); if (!f || d < f) B.first.set(st.id, d); };
+  students.forEach(st => {
+    const my = {}; B.mine.set(st.id, my);
+    (st.missionHistory || []).forEach(h => {
+      if (!h.date) return; see(st, h.date);
+      const a = areaOf(h); if (!a) return;
+      if (a.indexOf('mid:') === 0) B.titles[a] = h.title;
+      const u = a === 'hw' ? h.date + '|' + h.title : h.date;
+      (my[a] = my[a] || new Set()).add(u);
+      const U = B.units[a] = B.units[a] || {}; (U[u] = U[u] || new Set()).add(st.id);
+    });
+    (st.angelReasons || []).concat(st.redCardReasons || []).forEach(r => { if (r.date) see(st, r.date); });
+  });
+  const need = Math.max(2, Math.ceil(students.length * 0.2));
+  Object.keys(B.units).forEach(a => { B.units[a] = Object.keys(B.units[a]).filter(u => B.units[a][u].size >= need).sort(); });
+  B.areas = Object.keys(B.units).filter(a => B.units[a].length);
+  B.days = Object.keys(dayWho).filter(d => dayWho[d].size >= need).sort();
+  const start = B.days[0] || B.today;
+  students.forEach(st => { const f = B.first.get(st.id); B.first.set(st.id, f && f > dayAdd(start, 14) ? f : ''); }); // 개학 2주 뒤에 첫 기록이 생긴 학생만 전입으로 봄
+  B.away = new Map(students.map(st => [st.id, absences.filter(x => x.name === bareName(st.name))]));
+  return B;
+}
+function hereOn(B, st, d) { return d >= (B.first.get(st.id) || '') && !B.away.get(st.id).some(x => d >= x.from && d <= x.to); }
+/** areas(배열)를 from~to 동안 얼마나 했나 → {n, t} */
+function doneOf(B, st, areas, from, to) {
+  let n = 0, t = 0; const my = B.mine.get(st.id) || {};
+  areas.forEach(a => (B.units[a] || []).forEach(u => {
+    const d = u.slice(0, 10); if (d < from || d > to) return;
+    const ok = !!(my[a] && my[a].has(u)); if (!ok && (d === B.today || !hereOn(B, st, d))) return;
+    t++; if (ok) n++;
+  }));
+  return { n: n, t: t };
+}
+const pctOf = x => x.t ? Math.round(100 * x.n / x.t) : null;
+function avgOf(list) { const l = list.filter(v => v !== null && v !== undefined); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; }
+function classRate(B, areas, from, to) { const v = avgOf(students.map(st => pctOf(doneOf(B, st, areas, from, to)))); return v === null ? null : Math.round(v); }
+const missionAreas = B => B.areas.filter(a => a !== 'hw' && a !== 'role');
+function inRange(l, from, to) { return (l || []).filter(r => r.date >= from && r.date <= to); }
+function speechSum(st, from, to) { const d = speechByDay(st); return Object.keys(d).filter(k => k >= from && k <= to).reduce((n, k) => n + d[k], 0); }
+function countBy(list) { const o = {}; list.forEach(k => { o[k] = (o[k] || 0) + 1; }); return Object.keys(o).map(k => [k, o[k]]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')); }
+/** 기간: 최근 20수업일 / 1학기 / 2학기 / 올해 */
+function periodOf(B, key) {
+  const y = Number(B.today.slice(0, 4)) - (B.today.slice(5) < '03-01' ? 1 : 0);
+  if (key === 'recent') return [B.days[Math.max(0, B.days.length - 20)] || B.today, B.today];
+  if (key === 's1') return [y + '-03-01', y + '-08-15'];
+  if (key === 's2') return [y + '-08-16', B.today];
+  return [y + '-03-01', B.today];
+}
+const PERIODS = [['recent', '최근 4주'], ['s1', '1학기'], ['s2', '2학기'], ['year', '올해']];
+/** 최근 20수업일과 그 앞 20수업일. 앞 기간이 5일보다 짧으면 견주지 않음 */
+function twoSpans(B, len) {
+  const n = B.days.length, b0 = Math.max(0, n - len), a0 = Math.max(0, b0 - len);
+  if (n - b0 < Math.min(len, 5) || b0 - a0 < Math.min(len, 5)) return null;
+  return { a: [B.days[a0], B.days[b0 - 1]], b: [B.days[b0], B.today] };
+}
+/** 줄거나 늘어난 항목. 하루 이틀 차이나 우연한 흔들림은 빼려고, 차이가 크고(20%p) 날수에 견주어도 뚜렷할 때만 */
+function changesOf(B, st) {
+  const S = twoSpans(B, 20), up = [], down = [], redUp = [], redDown = []; if (!S) return { up, down, redUp, redDown, none: true };
+  B.areas.forEach(a => {
+    const x = doneOf(B, st, [a], S.a[0], S.a[1]), y = doneOf(B, st, [a], S.b[0], S.b[1]); if (x.t < 5 || y.t < 5) return;
+    const p = pctOf(x), q = pctOf(y), o = { label: areaLabel(a, B), from: p, to: q, area: a };
+    const m = (x.n + y.n) / (x.t + y.t), z = Math.abs(q - p) / 100 / Math.sqrt(Math.max(1e-9, m * (1 - m) * (1 / x.t + 1 / y.t)));
+    const zMin = a === 'hw' ? 1.8 : 2.4; // 항목이 많을수록 우연히 걸리기 쉬워 숙제 말고는 더 엄하게
+    if (z >= zMin && q - p >= 20) up.push(o); if (z >= zMin && p - q >= 20) down.push(o);
+  });
+  const ra = Object.fromEntries(countBy(inRange(st.redCardReasons, S.a[0], S.a[1]).map(r => r.reason))), rb = Object.fromEntries(countBy(inRange(st.redCardReasons, S.b[0], S.b[1]).map(r => r.reason)));
+  Object.keys(Object.assign({}, ra, rb)).forEach(k => { const p = ra[k] || 0, q = rb[k] || 0; const big = Math.abs(q - p) / Math.sqrt(p + q) >= 1.6; if (big && q > p) redUp.push({ label: k, from: p, to: q }); if (big && p > q) redDown.push({ label: k, from: p, to: q }); });
+  const by = (a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from); [up, down, redUp, redDown].forEach(l => l.sort(by));
+  return { up, down, redUp, redDown };
+}
+
+/* ================= 4. 그래프 (SVG) ================= */
+const HUES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
+const tip = t => ' data-tip="' + esc(t) + '"';
+function niceMax(v) { if (v <= 5) return 5; const p = Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= v); }
+/** 나(실선)와 반 평균(점선) */
+function lineChart(o) {
+  const W = 460, H = 210, L = 36, R = 88, T = 14, Bt = 28, n = o.labels.length;
+  if (n < 2) return '<div class="v2-none">기록이 조금 더 쌓이면 그래프가 나와요.</div>';
+  const all = o.a.concat(o.b || []).filter(v => v !== null), max = o.max || niceMax(Math.max(1, ...all));
+  const x = i => L + (W - L - R) * i / (n - 1), y = v => T + (H - T - Bt) * (1 - v / max), f = v => Math.round(v * 10) / 10 + (o.unit || '');
+  const path = l => { let s = '', pen = false; l.forEach((v, i) => { if (v === null) { pen = false; return; } s += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; }); return s; };
+  const lastI = l => { for (let i = n - 1; i >= 0; i--) if (l[i] !== null) return i; return -1; };
+  let g = ''; [0, 0.5, 1].forEach(k => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(max * k) + '" y2="' + y(max * k) + '" stroke="' + (k ? '#e7e7e7' : '#c2c2c2') + '"/><text x="' + (L - 7) + '" y="' + (y(max * k) + 4) + '" text-anchor="end">' + Math.round(max * k * 10) / 10 + '</text>'; });
+  const step = Math.ceil(n / 7); o.labels.forEach((t, i) => { if (i % step === 0) g += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(t) + '</text>'; });
+  if (o.b) g += '<path d="' + path(o.b) + '" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="6 5"/>';
+  g += '<path d="' + path(o.a) + '" fill="none" stroke="#257de0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  if (n <= 14) o.a.forEach((v, i) => { if (v !== null) g += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>'; });
+  const ia = lastI(o.a), ib = o.b ? lastI(o.b) : -1; let ya = ia >= 0 ? y(o.a[ia]) : 0, yb = ib >= 0 ? y(o.b[ib]) : 0;
+  if (ia >= 0 && ib >= 0 && Math.abs(ya - yb) < 17) { const mid = (ya + yb) / 2, s = ya <= yb ? -1 : 1; ya = mid + s * 9; yb = mid - s * 9; }
+  if (ia >= 0) g += '<text class="val" x="' + (W - R + 9) + '" y="' + (ya + 4) + '">' + esc(o.name || '나') + ' ' + f(o.a[ia]) + '</text>';
+  if (ib >= 0) g += '<text x="' + (W - R + 9) + '" y="' + (yb + 4) + '">평균 ' + f(o.b[ib]) + '</text>';
+  const w = (W - L - R) / (n - 1); o.labels.forEach((t, i) => { if (o.a[i] === null && !(o.b && o.b[i] !== null)) return; g += '<rect class="hit" x="' + (x(i) - w / 2) + '" y="' + T + '" width="' + w + '" height="' + (H - T - Bt) + '"' + tip((o.long ? o.long[i] : t) + ' · ' + (o.name || '나') + ' ' + (o.a[i] === null ? '-' : f(o.a[i])) + (o.b && o.b[i] !== null ? ' · 평균 ' + f(o.b[i]) : '')) + '/>'; });
+  return (o.b ? '<div class="v2-legend"><span><i></i>' + esc(o.name || '나') + '</span><span><i class="avg"></i>우리 반 평균</span></div>' : '') + '<svg class="v2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title || '') + '">' + g + '</svg>' + dataTable(['', o.name || '나'].concat(o.b ? ['반 평균'] : []), o.labels.map((t, i) => [o.long ? o.long[i] : t, o.a[i] === null ? '-' : f(o.a[i])].concat(o.b ? [o.b[i] === null ? '-' : f(o.b[i])] : [])));
+}
+function columnChart(o) {
+  const W = 420, H = 200, T = 22, Bt = 26, n = o.labels.length, vals = o.vals.map(v => v === null ? 0 : v), max = o.max || Math.max(0.0001, ...vals), w = (W - 10) / n, bw = Math.min(44, w - 8);
+  if (!o.vals.some(v => v)) return '<div class="v2-none">아직 기록이 없습니다.</div>';
+  const f = v => (Math.round(v * 10) / 10) + (o.unit || '');
+  return '<svg class="v2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title || '') + '"><line x1="0" x2="' + W + '" y1="' + (H - Bt) + '" y2="' + (H - Bt) + '" stroke="#c2c2c2"/>' + o.labels.map((t, i) => {
+    const h = (H - T - Bt) * vals[i] / max, X = 5 + w * i + (w - bw) / 2, Y = H - Bt - h, r = Math.min(4, h);
+    return (h > 0 ? '<path fill="' + (o.color || '#257de0') + '" d="M' + X + ' ' + (H - Bt) + 'V' + (Y + r) + 'q0 -' + r + ' ' + r + ' -' + r + 'h' + (bw - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + (H - Bt) + 'Z"' + tip(t + ' · ' + f(vals[i])) + '/>' : '') +
+      '<text class="val" x="' + (X + bw / 2) + '" y="' + (Y - 6) + '" text-anchor="middle">' + (o.vals[i] === null ? '-' : f(vals[i])) + '</text><text x="' + (X + bw / 2) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(t) + '</text>';
+  }).join('') + '</svg>';
+}
+/** 원그래프: 많은 순서로 6개까지, 나머지는 '그 밖에' */
+function donut(items, unit, empty) {
+  items = items.filter(x => x[1] > 0); const sum = items.reduce((n, x) => n + x[1], 0);
+  if (!sum) return '<div class="v2-none">' + empty + '</div>';
+  let l = items.slice(0, 7); if (items.length > 7) l = items.slice(0, 6).concat([['그 밖에', items.slice(6).reduce((n, x) => n + x[1], 0)]]);
+  const col = i => items.length > 7 && i === 6 ? '#b5b5b5' : HUES[i], pt = (a, r) => (70 + r * Math.sin(a)).toFixed(2) + ' ' + (70 - r * Math.cos(a)).toFixed(2); let at = 0;
+  const arcs = l.map((x, i) => {
+    const t = tip(x[0] + ' · ' + x[1] + unit + ' (' + Math.round(100 * x[1] / sum) + '%)');
+    if (l.length === 1) return '<circle cx="70" cy="70" r="52" fill="none" stroke="' + col(i) + '" stroke-width="26"' + t + '/>';
+    const a = at, b = at += 2 * Math.PI * x[1] / sum, big = b - a > Math.PI ? 1 : 0;
+    return '<path fill="' + col(i) + '" stroke="#fff" stroke-width="2" d="M' + pt(a, 65) + 'A65 65 0 ' + big + ' 1 ' + pt(b, 65) + 'L' + pt(b, 39) + 'A39 39 0 ' + big + ' 0 ' + pt(a, 39) + 'Z"' + t + '/>';
+  }).join('');
+  return '<div class="v2-donut"><svg class="v2-svg" viewBox="0 0 140 140" role="img" aria-label="원그래프">' + arcs + '<text class="big" x="70" y="78" text-anchor="middle">' + sum + '</text></svg><ul>' + l.map((x, i) => '<li><i style="background:' + col(i) + '"></i><span>' + esc(x[0]) + '</span><b>' + x[1] + unit + '</b></li>').join('') + '</ul></div>';
+}
+function dataTable(head, rows) { return '<details class="v2-more"><summary>숫자로 보기</summary><div style="overflow:auto; max-height:240px;"><table class="v2-table"><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></details>'; }
+const tipBox = document.createElement('div'); tipBox.className = 'v2-tip'; document.body.appendChild(tipBox);
+document.addEventListener('pointermove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { tipBox.style.display = 'none'; return; }
+  tipBox.textContent = t.dataset.tip; tipBox.style.display = 'block';
+  tipBox.style.left = Math.max(6, Math.min(innerWidth - tipBox.offsetWidth - 6, e.clientX + 12)) + 'px'; tipBox.style.top = Math.max(6, e.clientY - 40) + 'px';
+});
+
+/* ================= 5. 학생 한 장 (선생님용 · 학생용) ================= */
+let sheet = null; // {id, mine, period}
+function monthsIn(from, to) { const l = []; let y = +from.slice(0, 4), m = +from.slice(5, 7); while (y * 12 + m <= +to.slice(0, 4) * 12 + +to.slice(5, 7)) { l.push(y + '-' + String(m).padStart(2, '0')); m++; if (m > 12) { m = 1; y++; } } return l; }
+/** 숙제 체크 누적: 주마다 나와 반 평균 */
+function homeworkCum(B, st, from, to) {
+  const us = (B.units.hw || []).filter(u => u.slice(0, 10) >= from && u.slice(0, 10) <= to), weeks = Array.from(new Set(us.map(u => getMondayStr(u.slice(0, 10))))).sort();
+  const has = s => B.mine.get(s.id).hw || new Set(), wk = {}; us.forEach(u => { const k = getMondayStr(u.slice(0, 10)); (wk[k] = wk[k] || []).push(u); });
+  const cum = s => { let n = 0; const h = has(s); return weeks.map(w => n += wk[w].filter(u => h.has(u)).length); }, rows = students.map(cum);
+  return { labels: weeks.map(w => Number(w.slice(5, 7)) + '/' + Number(w.slice(8))), long: weeks.map(w => Number(w.slice(5, 7)) + '월 ' + Number(w.slice(8)) + '일 주'), a: cum(st), b: weeks.map((w, i) => rows.reduce((n, r) => n + r[i], 0) / rows.length) };
+}
+function praiseItems(B, st, from, to) {
+  const o = countBy(inRange(st.missionHistory, from, to).map(h => areaOf(h)).filter(Boolean)).map(x => [areaLabel(x[0], B), x[1]]);
+  const sp = speechSum(st, from, to), an = inRange(st.angelReasons, from, to).length;
+  return o.concat([['발표', sp], ['천사 칭찬', an]]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+}
+function josa(w, a, b) { const c = String(w).slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? a : b) : a + '(' + b + ')'; }
+function sheetMessage(B, st) {
+  const S = twoSpans(B, 20), rates = S ? B.areas.map(a => ({ l: areaLabel(a, B), x: doneOf(B, st, [a], S.b[0], S.b[1]) })).filter(r => r.x.t >= 5).map(r => Object.assign(r, { p: pctOf(r.x) })).sort((a, b) => b.p - a.p) : [];
+  if (!rates.length) return '아직 기록이 적어요. 매일 조금씩 쌓아 봐요! 🌱';
+  const c = changesOf(B, st), out = [], best = rates[0], low = rates[rates.length - 1];
+  if (best.p >= 50) out.push('💪 최근 4주 동안 가장 잘 지킨 것은 <b>' + esc(best.l) + '</b>! (' + best.p + '%)');
+  if (c.up.length) out.push('🌱 <b>' + esc(c.up[0].label) + '</b>' + josa(c.up[0].label, '이', '가') + ' ' + c.up[0].from + '%에서 ' + c.up[0].to + '%로 자랐어요.');
+  if (selfOn('selfRed') && c.redDown.length) out.push('✨ <b>' + esc(c.redDown[0].label) + '</b> 레드카드가 ' + c.redDown[0].from + '번에서 ' + c.redDown[0].to + '번으로 줄었어요. 노력이 보여요!');
+  if (low.p < 90) { const goal = Math.min(low.x.t, low.x.n + 3); out.push('🎯 다음 목표: <b>' + esc(low.l) + '</b> 3번 더! 그러면 ' + low.p + '%가 ' + Math.round(100 * goal / low.x.t) + '%가 돼요.'); }
+  return out.join('<br>');
+}
+function openSheet(id, mine) { sheet = { id: id, mine: !!mine, period: 'year' }; renderSheet(); $id('sheet-modal').style.display = 'flex'; $id('sheet-card').scrollTop = 0; }
+function openPortfolio(id) { openSheet(id, false); }
+function closeSheet() { $id('sheet-modal').style.display = 'none'; sheet = null; }
+function renderSheet() {
+  const st = sheet && students.find(s => s.id === sheet.id); if (!st) return;
+  const B = buildStats(), mine = sheet.mine, P = periodOf(B, sheet.period), from = P[0], to = P[1], who = mine ? '나' : bareName(st.name), red = !mine || selfOn('selfRed');
+  const areas = B.areas.map(a => ({ a: a, x: doneOf(B, st, [a], from, to) })).filter(r => r.x.t >= 3).sort((p, q) => q.x.t - p.x.t).slice(0, 8);
+  const bars = areas.length ? '<div class="v2-legend"><span><i></i>' + esc(who) + '</span><span><i class="avg"></i>우리 반 평균</span></div><div class="v2-bars">' + areas.map(r => {
+    const p = pctOf(r.x), c = classRate(B, [r.a], from, to), l = areaLabel(r.a, B);
+    return '<span>' + esc(l) + '</span><span class="v2-bar"' + tip(l + ' · ' + r.x.n + '/' + r.x.t + '번 · 반 평균 ' + c + '%') + '><i style="width:' + p + '%"></i><b style="left:' + c + '%"></b></span><span>' + p + '%</span>';
+  }).join('') + '</div>' : '<div class="v2-none">이 기간에는 셀프체크 기록이 적어요.</div>';
+  const hw = homeworkCum(B, st, from, to), ms = monthsIn(from, to).filter(m => B.days.some(d => d.slice(0, 7) === m)), ml = ms.map(m => Number(m.slice(5)) + '월');
+  const angel = countBy(inRange(st.angelReasons, from, to).map(r => r.reason)), reds = countBy(inRange(st.redCardReasons, from, to).map(r => r.reason));
+  let h = '<div class="v2-head"><h2>' + avatarHtml(st) + esc(mine ? bareName(st.name) + '의 기록' : st.name) + '</h2><div class="v2-row">' + PERIODS.map(p => '<button type="button" class="v2-chip ' + (p[0] === sheet.period ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>').join('') + '<button type="button" class="v2-chip" data-x="1">닫기 ✕</button></div></div>';
+  if (mine) h += '<div class="v2-msg">' + sheetMessage(B, st) + '</div>'; else h += teacherSummary(B, st, from, to);
+  h += '<div class="v2-two"><div class="v2-card"><h3>얼마나 꾸준히 했을까?</h3><div class="v2-sub">' + (mine ? '해야 할 때 한 비율이에요. 점선은 우리 반 평균이에요.' : '반에서 확인한 날 가운데 체크한 비율 (결석한 날 제외)') + '</div>' + bars + '</div>' +
+    '<div class="v2-card"><h3>숙제 체크가 쌓인 모습</h3>' + lineChart(Object.assign(hw, { unit: '개', name: who, title: '숙제 체크 누적' })) + '</div></div>';
+  h += '<div class="v2-three"><div class="v2-card"><h3>칭찬을 모은 곳</h3>' + donut(praiseItems(B, st, from, to), '번', '이 기간에는 기록이 없어요.') + '</div><div class="v2-card"><h3>받은 천사 칭찬</h3>' + donut(angel, '번', mine ? '아직 없어요. 친구를 도우며 첫 천사 칭찬을 받아 볼까요?' : '이 기간에 받은 천사 칭찬이 없습니다.') + '</div>' +
+    (red ? '<div class="v2-card"><h3>' + (mine ? '조심하면 더 멋질 점' : '레드카드 항목') + '</h3>' + donut(reds, '번', mine ? '레드카드가 하나도 없어요. 정말 멋져요! 👏' : '이 기간에 받은 레드카드가 없습니다.') + '</div>' : '') + '</div>';
+  h += '<div class="v2-two"><div class="v2-card"><h3>달마다 실천한 비율</h3>' + lineChart({ labels: ml, a: ms.map(m => pctOf(doneOf(B, st, B.areas, m + '-01', m + '-31'))), b: ms.map(m => classRate(B, B.areas, m + '-01', m + '-31')), max: 100, unit: '%', name: who, title: '달별 실천율' }) + '</div>' +
+    '<div class="v2-card"><h3>달마다 발표한 횟수</h3>' + lineChart({ labels: ml, a: ms.map(m => speechSum(st, m + '-01', m + '-31')), b: ms.map(m => students.reduce((n, s) => n + speechSum(s, m + '-01', m + '-31'), 0) / students.length), unit: '번', name: who, title: '달별 발표' }) + '</div></div>';
+  if (!mine) h += '<div class="v2-two"><div class="v2-card"><h3>달마다 받은 레드카드</h3>' + columnChart({ labels: ml, vals: ms.map(m => inRange(st.redCardReasons, m + '-01', m + '-31').length), unit: '번', color: '#ec4647' }) + '</div><div class="v2-card"><h3>기록 목록</h3><div style="max-height:260px; overflow:auto;">' + recordRows(allRecords([st]).filter(r => r.date >= from && r.date <= to), 150, true) + '</div></div></div>';
+  const card = $id('sheet-card'), top = card.scrollTop; card.innerHTML = h; card.scrollTop = top;
+}
+const arrow = (l, unit) => l.slice(0, 3).map(x => '<b>' + esc(x.label) + '</b> ' + x.from + unit + ' → ' + x.to + unit).join(', ');
+function teacherSummary(B, st, from, to) {
+  const c = changesOf(B, st), best = B.areas.map(a => ({ l: areaLabel(a, B), x: doneOf(B, st, [a], from, to), c: classRate(B, [a], from, to) })).filter(r => r.x.t >= 5).map(r => Object.assign(r, { p: pctOf(r.x) })).filter(r => r.p >= 60 && r.p >= r.c).sort((a, b) => (b.p - b.c) - (a.p - a.c)).slice(0, 3).map(r => esc(r.l) + ' ' + r.p + '% (반 평균 ' + r.c + '%)');
+  countBy(inRange(st.angelReasons, from, to).map(r => r.reason)).filter(x => x[1] >= 2).slice(0, 3 - best.length).forEach(x => best.push('천사 칭찬 「' + esc(x[0]) + '」 ' + x[1] + '번'));
+  const s = getStudentStats(st), L = ['💪 <b>강점</b> · ' + (best.join(', ') || '아직 두드러진 항목이 없습니다.')];
+  if (c.none) L.push('📈 최근 4주와 그 앞 4주를 견줄 만큼 기록이 쌓이지 않았습니다.');
+  else {
+    if (c.up.length) L.push('🌱 <b>늘어난 실천</b> · ' + arrow(c.up, '%')); if (c.redDown.length) L.push('✨ <b>줄어든 레드카드</b> · ' + arrow(c.redDown, '번'));
+    if (c.down.length) L.push('🔎 <b>줄어든 실천</b> · ' + arrow(c.down, '%')); if (c.redUp.length) L.push('🔎 <b>늘어난 레드카드</b> · ' + arrow(c.redUp, '번'));
+    if (L.length === 1) L.push('📈 최근 4주와 그 앞 4주를 견주어 크게 달라진 항목이 없습니다.');
+  }
+  L.push('🏆 점수 합계 ' + s.net + '점 · 보상 게이지 ' + s.gauge + '/' + s.target);
+  return '<div class="v2-msg">' + L.join('<br>') + '</div>';
+}
+
+/* ================= 6. 기록 찾기 · 지우기 ================= */
+function allRecords(list) {
+  const out = [];
+  list.forEach(st => {
+    (st.missionHistory || []).forEach(h => out.push({ st: st, kind: h.category === '발표 칭찬' ? 'speech' : 'mission', id: h.id, date: h.date || '', cat: h.mid ? '미션' : h.category, title: h.title || '' }));
+    (st.angelReasons || []).forEach(r => out.push({ st: st, kind: 'angel', id: r.id, date: r.date || '', cat: '😇 천사', title: r.reason || '', note: r.note }));
+    (st.redCardReasons || []).forEach(r => out.push({ st: st, kind: 'red', id: r.id, date: r.date || '', cat: '🚨 레드', title: r.reason || '', note: r.note }));
+  });
+  return out.sort((a, b) => b.date.localeCompare(a.date) || (Number(b.id) || 0) - (Number(a.id) || 0));
+}
+function recordRows(l, max, noName) {
+  const today = getLocalTodayStr(); if (!l.length) return '<div class="v2-none">기록이 없습니다.</div>';
+  return l.slice(0, max).map(r => '<div class="v2-look" style="padding:7px 2px;"><div>' + (noName ? '' : '<b>' + esc(r.st.name) + '</b> · ') + '<span style="color:#666;">' + r.date + '</span> · ' + esc(r.cat) + ' · ' + esc(r.title) + (r.note ? ' <span style="color:#666;">(' + esc(r.note) + ')</span>' : '') + '</div>' +
+    (r.kind === 'mission' && r.date === today ? '' : '<button type="button" class="v2-del" data-rk="' + r.kind + '" data-rs="' + esc(r.st.id) + '" data-ri="' + esc(r.id) + '">지우기</button>') + '</div>').join('') + (l.length > max ? '<div class="v2-none">모두 ' + l.length + '건 가운데 최근 ' + max + '건입니다. 기간이나 낱말로 좁혀 보세요.</div>' : '');
+}
+function deleteRecord(kind, stId, id) {
+  const st = students.find(s => String(s.id) === stId); if (!st || !canSaveData()) return;
+  const f = kind === 'angel' ? 'angelReasons' : kind === 'red' ? 'redCardReasons' : 'missionHistory', r = (st[f] || []).find(x => String(x.id) === id); if (!r) return;
+  const what = kind === 'speech' ? r.date + ' 발표 기록 전체' : r.date + ' 「' + (r.reason || r.title) + '」';
+  if (!confirm('[' + st.name + '] ' + what + '을(를) 지울까요?\n점수도 함께 바뀌며, 되돌릴 수 없습니다.')) return;
+  const today = r.date === getLocalTodayStr();
+  if (kind === 'speech') { st[f] = st[f].filter(x => !(x.category === '발표 칭찬' && x.date === r.date)); const log = Object.assign({}, st.speechLog); delete log[r.date]; st.speechLog = log; if (today) st.speechCount = 0; }
+  else { st[f] = st[f].filter(x => x !== r); const c = kind === 'angel' ? 'angelCount' : 'redCardCount'; if (today && kind !== 'mission') st[c] = Math.max(0, (st[c] || 0) - 1); }
+  markAsUnsaved(st.id); renderAll(); if (sheet) renderSheet(); showToast('기록을 지웠습니다.');
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rk]'); if (b) deleteRecord(b.dataset.rk, b.dataset.rs, b.dataset.ri); });
+
+/* ================= 7. 선생님 통계 ================= */
+const SV = { view: 'look', period: 'recent', sort: 'no', desc: false, q: '', kind: '', sid: '', from: '', to: '' };
+function lookList(B) {
+  const S = twoSpans(B, 20), out = { care: [], good: [], note: '' }, ten = B.days.slice(-10), t0 = ten[0] || B.today;
+  const got = students.filter(st => inRange(st.angelReasons, t0, B.today).length);
+  const quiet = students.filter(st => got.indexOf(st) < 0 && !speechSum(st, t0, B.today) && ten.some(d => hereOn(B, st, d)));
+  if (ten.length >= 10) { if (got.length >= students.length / 2) quiet.forEach(st => out.care.push([st, '2주 동안 천사 칭찬과 발표 기록이 없습니다.', 1])); else out.note = '최근 2주 동안 천사 칭찬을 받은 학생이 ' + got.length + '명입니다. 칭찬을 고루 나눌 때예요.'; }
+  if (!S) { out.note = (out.note ? out.note + ' ' : '') + '달라진 점은 기록이 5일 넘게 두 번 쌓인 뒤부터 나옵니다.'; return out; }
+  students.forEach(st => {
+    const c = changesOf(B, st), hwDown = c.down.find(x => x.area === 'hw'), bad = [], good = [];
+    if (c.redUp.length) bad.push('레드카드가 늘었습니다: ' + arrow(c.redUp, '번')); if (hwDown) bad.push('숙제 체크가 줄었습니다: ' + arrow([hwDown], '%'));
+    const rest = c.down.filter(x => x !== hwDown); if (rest.length) bad.push('셀프체크가 줄었습니다: ' + arrow(rest, '%'));
+    if (bad.length) out.care.push([st, bad.join('<br>'), 1 + c.redUp.length * 2 + c.down.length]);
+    if (c.redDown.length) good.push('레드카드가 줄었습니다: ' + arrow(c.redDown, '번')); if (c.up.length) good.push('실천이 늘었습니다: ' + arrow(c.up, '%'));
+    if (good.length) out.good.push([st, good.join('<br>'), c.redDown.length * 2 + c.up.length]);
+  });
+  const m = new Map(); out.care.forEach(x => { const o = m.get(x[0].id); if (o) { o[1] += '<br>' + x[1]; o[2] += x[2]; } else m.set(x[0].id, x.slice()); });
+  out.care = Array.from(m.values()).sort((a, b) => b[2] - a[2]); out.good.sort((a, b) => b[2] - a[2]); return out;
+}
+/** 지난 5수업일이 그 앞 5수업일보다 눈에 띄게 늘어난 친구 (등교한 날 하루 평균으로 견줌) */
+function grownFriends(B) {
+  const S = twoSpans(B, 5); if (!S) return [];
+  const per = (st, s) => { const d = B.days.filter(x => x >= s[0] && x <= s[1] && hereOn(B, st, x)).length; return d < 3 ? null : (inRange(st.missionHistory, s[0], s[1]).filter(areaOf).length + speechSum(st, s[0], s[1]) + inRange(st.angelReasons, s[0], s[1]).length) / d; };
+  return students.map(st => { const a = per(st, S.a), b = per(st, S.b); return [st, a === null || b === null ? 0 : b - a]; }).filter(x => x[1] >= 0.6).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => bareName(x[0].name)).sort((a, b) => a.localeCompare(b, 'ko'));
+}
+function classPraise(from, to) { return students.reduce((n, st) => n + inRange(st.missionHistory, from, to).length + inRange(st.angelReasons, from, to).length, 0); }
+function togetherText() { const t = getLocalTodayStr(), mon = getMondayStr(t); return '🤝 우리 반이 함께 모은 칭찬 · 오늘 <b>' + classPraise(t, t) + '개</b> · 이번 주 <b>' + classPraise(mon, t) + '개</b> · 올해 <b>' + classPraise('0', t).toLocaleString() + '개</b>'; }
+function whoRow(x) { return '<div class="v2-look"><button type="button" class="v2-link" data-who="' + esc(x[0].id) + '">' + esc(x[0].name) + '</button><div>' + x[1] + '</div></div>'; }
+function renderStatsTab() {
+  if (!$id('tab-stats').classList.contains('active')) return;
+  const views = [['look', '👀 오늘 살펴볼 학생'], ['table', '📋 학생별 표'], ['flow', '📈 우리 반 흐름'], ['find', '🔍 기록 찾기']];
+  $id('st-nav').innerHTML = views.map(v => '<button type="button" class="' + (v[0] === SV.view ? 'active' : '') + '" data-v="' + v[0] + '">' + v[1] + '</button>').join('');
+  const B = buildStats(), box = $id('st-body'), P = periodOf(B, SV.period);
+  const periods = '<div class="v2-row" style="margin-bottom:12px;">' + PERIODS.map(p => '<button type="button" class="v2-chip ' + (p[0] === SV.period ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
+  if (SV.view === 'look') {
+    const L = lookList(B), g = grownFriends(B);
+    box.innerHTML = '<div class="v2-msg">' + togetherText() + '<br>🌱 지난주보다 자란 친구 · ' + (g.length ? '<b>' + g.map(esc).join(', ') + '</b>' : '이번에는 크게 달라진 친구가 없습니다.') + '</div>' +
+      '<div class="v2-two"><div class="v2-card"><h3>👀 살펴볼 학생</h3><div class="v2-sub">최근 4주(20수업일)를 그 앞 4주와 견주었습니다. 이름을 누르면 자세히 봅니다.</div>' + (L.note ? '<div class="v2-none">' + L.note + '</div>' : '') + (L.care.map(whoRow).join('') || '<div class="v2-none">눈에 띄게 달라진 학생이 없습니다.</div>') + '</div>' +
+      '<div class="v2-card"><h3>👏 칭찬해 줄 학생</h3><div class="v2-sub">스스로 좋아진 점을 짚어 말해 주기 좋은 학생입니다.</div>' + (L.good.map(whoRow).join('') || '<div class="v2-none">아직 두드러진 변화가 없습니다.</div>') + '</div></div>';
+  } else if (SV.view === 'table') {
+    const rows = students.map((st, i) => { const r = a => pctOf(doneOf(B, st, a, P[0], P[1])); return { st: st, no: i, hw: r(['hw']), ms: r(missionAreas(B)), role: r(['role']), speech: speechSum(st, P[0], P[1]), angel: inRange(st.angelReasons, P[0], P[1]).length, red: inRange(st.redCardReasons, P[0], P[1]).length }; });
+    const val = r => r[SV.sort] === null ? -1 : r[SV.sort]; rows.sort((a, b) => (SV.desc ? val(b) - val(a) : val(a) - val(b)) || a.no - b.no);
+    const cell = v => v === null ? '<td>-</td>' : '<td><span class="v2-meter"><i style="width:' + v + '%"></i></span>' + v + '%</td>', cols = [['no', '이름'], ['hw', '숙제'], ['ms', '미션'], ['role', '1인 1역'], ['speech', '발표'], ['angel', '천사 칭찬'], ['red', '레드카드']];
+    const av = k => { const v = avgOf(rows.map(r => r[k])); return v === null ? '-' : Math.round(v * 10) / 10; };
+    const head = c => '<th><button type="button" data-s="' + c[0] + '">' + c[1] + (SV.sort === c[0] ? (SV.desc ? ' ▼' : ' ▲') : '') + '</button></th>';
+    box.innerHTML = periods + '<div class="v2-card" style="overflow:auto; max-height:72vh; padding-top:0;"><table class="v2-table"><thead><tr><th></th><th colspan="3">학생이 스스로 체크 (실천율)</th><th colspan="3">선생님 기록 (횟수)</th></tr><tr>' + cols.map(head).join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr><td><button type="button" class="v2-link" data-who="' + esc(r.st.id) + '">' + esc(r.st.name) + '</button></td>' + cell(r.hw) + cell(r.ms) + cell(r.role) + '<td>' + r.speech + '</td><td>' + r.angel + '</td><td>' + r.red + '</td></tr>').join('') +
+      '<tr style="font-weight:900; background:#f7fbff;"><td>반 평균</td><td>' + av('hw') + '%</td><td>' + av('ms') + '%</td><td>' + av('role') + '%</td><td>' + av('speech') + '</td><td>' + av('angel') + '</td><td>' + av('red') + '</td></tr></tbody></table></div>' +
+      '<div class="v2-sub">실천율 = 체크한 것 ÷ 반에서 그날 확인한 것. 제목을 누르면 순서가 바뀝니다. ' + (absences.length ? '원다이어리에 적힌 결석한 날은 뺐습니다.' : '결석한 날은 아직 빼지 못했습니다(원다이어리에 연결되면 자동으로 뺍니다).') + '<br>발표 횟수를 있는 그대로 남기기 전(2026년 12월 23일 앞)의 날은 점수 기록으로 짐작한 가장 적은 횟수입니다.</div>';
+  } else if (SV.view === 'flow') {
+    const days = B.days.filter(d => d >= P[0] && d <= P[1]), wd = WEEK.map((w, i) => days.filter(d => dayOfWeek(d) === i + 1));
+    const dayRate = l => { const v = avgOf(l.map(d => classRate(B, B.areas, d, d))); return v === null ? null : Math.round(v); }, perDay = (l, f) => l.length ? students.reduce((n, st) => n + (st[f] || []).filter(r => l.indexOf(r.date) >= 0).length, 0) / l.length : null;
+    const ms = monthsIn(P[0], P[1]).filter(m => days.some(d => d.slice(0, 7) === m)), ml = ms.map(m => Number(m.slice(5)) + '월'), md = ms.map(m => days.filter(d => d.slice(0, 7) === m)), w = WEEK.map(x => x[1]);
+    const c = (t, s, g) => '<div class="v2-card"><h3>' + t + '</h3><div class="v2-sub">' + s + '</div>' + g + '</div>';
+    box.innerHTML = periods + '<div class="v2-three">' + c('요일별 셀프체크', '실천율', columnChart({ labels: w, vals: wd.map(dayRate), max: 100, unit: '%' })) + c('요일별 천사 칭찬', '하루 평균 횟수', columnChart({ labels: w, vals: wd.map(l => perDay(l, 'angelReasons')), color: '#008a17' })) + c('요일별 레드카드', '하루 평균 횟수', columnChart({ labels: w, vals: wd.map(l => perDay(l, 'redCardReasons')), color: '#ec4647' })) + '</div>' +
+      '<div class="v2-three">' + c('달별 셀프체크', '실천율', columnChart({ labels: ml, vals: md.map(dayRate), max: 100, unit: '%' })) + c('달별 천사 칭찬', '하루 평균 횟수', columnChart({ labels: ml, vals: md.map(l => perDay(l, 'angelReasons')), color: '#008a17' })) + c('달별 레드카드', '하루 평균 횟수', columnChart({ labels: ml, vals: md.map(l => perDay(l, 'redCardReasons')), color: '#ec4647' })) + '</div>' +
+      '<div class="v2-two">' + c('천사 칭찬 항목', '', donut(countBy([].concat(...students.map(st => inRange(st.angelReasons, P[0], P[1]).map(r => r.reason)))), '번', '기록이 없습니다.')) + c('레드카드 항목', '', donut(countBy([].concat(...students.map(st => inRange(st.redCardReasons, P[0], P[1]).map(r => r.reason)))), '번', '기록이 없습니다.')) + '</div>';
+  } else {
+    box.innerHTML = '<div class="v2-card"><div class="v2-row"><input class="v2-in" data-f="q" placeholder="낱말로 찾기 (예: 복도, 독서)" value="' + esc(SV.q) + '" style="flex:1 1 180px;"><select class="v2-in" data-f="sid"><option value="">모든 학생</option>' + students.map(s => '<option value="' + esc(s.id) + '"' + (String(s.id) === SV.sid ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>' +
+      '<select class="v2-in" data-f="kind">' + [['', '모든 기록'], ['red', '레드카드'], ['angel', '천사 칭찬'], ['speech', '발표'], ['mission', '셀프체크']].map(k => '<option value="' + k[0] + '"' + (k[0] === SV.kind ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select>' +
+      '<input class="v2-in" type="date" data-f="from" value="' + SV.from + '" aria-label="시작 날짜"> ~ <input class="v2-in" type="date" data-f="to" value="' + SV.to + '" aria-label="끝 날짜"></div></div><div class="v2-card" id="find-list"></div>';
+    renderFind();
+  }
+}
+function renderFind() {
+  const q = SV.q.trim().toLowerCase(), l = allRecords(students).filter(r => (!SV.sid || String(r.st.id) === SV.sid) && (!SV.kind || r.kind === SV.kind) && (!SV.from || r.date >= SV.from) && (!SV.to || r.date <= SV.to) && (!q || (r.title + ' ' + (r.note || '') + ' ' + r.cat + ' ' + r.st.name).toLowerCase().indexOf(q) >= 0));
+  const who = countBy(l.map(r => r.st.name)).slice(0, 5);
+  $id('find-list').innerHTML = '<h3>' + l.length.toLocaleString() + '건</h3>' + (l.length && !SV.sid ? '<div class="v2-sub">많은 순서: ' + who.map(x => esc(x[0]) + ' ' + x[1]).join(', ') + '</div>' : '') + recordRows(l, 200);
+}
+
+/* ================= 8. 셀프체크 창 · 쿠폰 고르기 ================= */
+let couponPick = -1, couponBusy = 0;
+function couponsLeft(st) { const s = getStudentStats(st); return s.target > 0 ? Math.floor(s.gauge / s.target) : 0; }
+function renderOnePassModalContent() {
+  const st = students.find(s => s.id === currentOnePassStudentId); if (!st) return;
+  $id('onepass-modal-title').textContent = '🙋 [' + st.name + '] 님의 미션 보드';
+  const btn = (on, act) => '<button class="day-btn btn-large ' + (on ? 'checked' : '') + '" style="flex:0; padding:10px 16px;" ' + act + '>' + (on ? '완료 ✔' : '체크하기') + '</button>';
+  const row = (icon, t, b) => '<div class="onepass-item"><span class="onepass-title">' + icon + ' ' + esc(t) + '</span>' + b + '</div>', day = getTodayKey();
+  let h = (selfOn('selfStats') ? '<button type="button" class="v2-me" data-me="1">📊 나의 기록 보기</button>' : '') + row('📢', '오늘 나의 발표 횟수', '<b style="font-size:1.3rem;">' + (st.speechCount || 0) + ' 번</b>');
+  if (config.activeMenus.homework) (config.homeworkList || []).forEach((hw, i) => { h += row('📝', hw, btn((st.homeworkCheck || {})[i], 'data-hw="' + i + '"')); });
+  missionList().forEach(m => { if (config.activeMenus[m.id]) h += row(esc(m.icon || '🎯'), m.id === 'morning' ? m.name + ' (' + missionTitle(m, day) + ')' : m.name, btn(missionMap(st, m)[day], 'data-ms="' + esc(m.id) + '"')); });
+  if (config.activeMenus.role) h += row('🧹', '1인 1역 (' + roleDisplay(st) + ')', btn((st.roleDailyCheck || {})[day], 'data-role="1"'));
+  const list = $id('onepass-modal-list'); list.innerHTML = h;
+  list.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.me) { openSheet(st.id, true); return; }
+    if (b.dataset.ms) toggleMission(st.id, b.dataset.ms);
+    else {
+      if (b.dataset.hw !== undefined) st.homeworkCheck = Object.assign({}, st.homeworkCheck, { [b.dataset.hw]: !(st.homeworkCheck || {})[b.dataset.hw] });
+      else if (b.dataset.role) st.roleDailyCheck = Object.assign({}, st.roleDailyCheck, { [day]: !(st.roleDailyCheck || {})[day] });
+      syncTodayMissionHistory(st); markAsUnsaved(st.id);
+    }
+    renderOnePassModalContent();
+  };
+  migrateCoupons(st);
+  const cp = st.coupons, s = getStudentStats(st), left = couponsLeft(st), names = (config.coupons || []).filter(Boolean);
+  $id('onepass-coupon-summary').textContent = '(받은 쿠폰 ' + cp.summary.issued + '개 · 쓴 쿠폰 ' + cp.summary.used + '개)';
+  let c = '';
+  if (left > 0 && selfOn('selfCoupon') && names.length) {
+    if (couponPick >= names.length) couponPick = -1;
+    c = '<div class="v2-pick"><b>🎉 목표 달성! 쿠폰을 하나 골라요</b><div class="v2-sub" style="margin:4px 0 0;">' + (couponPick >= 0 ? '이 쿠폰으로 할까요? 받으면 바꿀 수 없어요.' : (left > 1 ? '모두 ' + left + '번 고를 수 있어요. 한 번에 하나씩!' : '여러 쿠폰 가운데 딱 하나만 고를 수 있어요.')) + '</div>' +
+      (couponPick >= 0 ? '<button type="button" class="go" data-get="1">✅ 「' + esc(names[couponPick]) + '」 받기</button><button type="button" data-ck="-1">다시 고르기</button>' : names.map((n, i) => '<button type="button" data-ck="' + i + '">🎟️ ' + esc(n) + '</button>').join('')) + '</div>';
+  } else if (left > 0) c = '<div class="v2-pick"><b>🎉 목표 달성!</b><div class="v2-sub" style="margin:4px 0 0;">선생님께 말씀드리고 보상을 받아요.</div></div>';
+  else c = '<div class="v2-sub">🎯 다음 쿠폰까지 <b>' + Math.max(0, s.target - s.gauge) + '점</b> 남았어요. (' + s.gauge + '/' + s.target + ')</div><span class="v2-meter" style="width:100%; display:block; height:12px; margin-bottom:10px;"><i style="width:' + Math.min(100, 100 * s.gauge / s.target) + '%"></i></span>';
+  c += cp.list.length ? cp.list.map(k => '<div class="onepass-item" style="padding:10px 14px;"><div><b>' + esc(k.name) + '</b><div class="v2-sub" style="margin:0;">' + esc(k.date) + '에 받음</div></div><button class="btn-action" style="background-color:var(--accent-red); padding:8px 16px;" data-use="' + esc(k.id) + '">사용</button></div>').join('') : '<div class="v2-none">가지고 있는 쿠폰이 없어요.</div>';
+  const box = $id('onepass-coupon-list'); box.innerHTML = c;
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ck !== undefined) couponPick = Number(b.dataset.ck);
+    else if (b.dataset.get) { takeCoupon(st, names[couponPick]); return; }
+    else if (b.dataset.use) { const k = cp.list.find(x => String(x.id) === b.dataset.use); if (k) useCoupon(st, k); }
+    renderOnePassModalContent();
+  };
+}
+/** 게이지로 쿠폰 1장. 번호를 '몇 번째 보상인지'로 정해, 두 기기에서 같이 눌러도 한 장만 남음 */
+function takeCoupon(st, name) {
+  if (couponBusy === st.id || !name || !canSaveData() || couponsLeft(st) < 1) return;
+  couponBusy = st.id; setTimeout(() => { couponBusy = 0; }, 800); // 연달아 두 번 눌리는 것 막기
+  migrateCoupons(st);
+  const no = (st.drawCountUsed || 0) + 1, used = st.coupons.list.concat(st.coupons.history || []).some(x => x.id === 700000000000 + no), id = used ? Date.now() : 700000000000 + no, today = getLocalTodayStr();
+  st.drawCountUsed = no; st.coupons.summary.issued += 1;
+  st.coupons.list.push({ id: id, name: name, date: today, self: true });
+  (st.coupons.history = st.coupons.history || []).push({ id: id, at: Date.now(), name: name, date: today, action: '셀프 발급' });
+  couponPick = -1; markAsUnsaved(st.id); flushSaves(); renderAll();
+  if (currentOnePassStudentId === st.id) renderOnePassModalContent();
+  showToast('🎟️ 「' + name + '」 쿠폰을 받았어요!');
+}
+function useCoupon(st, k) {
+  if (!confirm('[' + st.name + '] 「' + k.name + '」 쿠폰을 지금 사용할까요?')) return;
+  st.coupons.list = st.coupons.list.filter(x => x !== k); st.coupons.summary.used += 1;
+  (st.coupons.history = st.coupons.history || []).push({ id: Date.now(), name: k.name, date: getLocalTodayStr(), action: '사용' });
+  markAsUnsaved(st.id); renderAll();
+}
+function cancelCoupon(st, k) {
+  if (!confirm('[' + st.name + '] 「' + k.name + '」 발급을 취소할까요?' + (k.self ? '\n게이지를 돌려주어 다시 고를 수 있습니다.' : ''))) return;
+  st.coupons.list = st.coupons.list.filter(x => x !== k); st.coupons.summary.issued = Math.max(0, st.coupons.summary.issued - 1);
+  if (k.self) st.drawCountUsed = Math.max(0, (st.drawCountUsed || 0) - 1);
+  (st.coupons.history = st.coupons.history || []).push({ id: Date.now(), name: k.name, date: getLocalTodayStr(), action: '발급 취소' });
+  markAsUnsaved(st.id); renderAll();
+}
+
+/* ================= 9. 쿠폰·보상 화면 (선생님) ================= */
+function renderCouponTab() {
+  const opts = '<option value="">쿠폰 고르기…</option>' + (config.coupons || []).map((n, i) => '<option value="' + i + '">' + esc(n) + '</option>').join(''), grid = $id('coupon-student-grid'); grid.innerHTML = '';
+  students.forEach(st => {
+    migrateCoupons(st); const cp = st.coupons, s = getStudentStats(st), left = couponsLeft(st), el = document.createElement('div'); el.className = 'student-card' + (left ? ' card-ready' : ''); el.style.alignItems = 'stretch';
+    const num = (f, v, t) => '<label class="v2-sub" style="margin:0; flex:1;">' + t + '<input class="v2-in" type="number" data-n="' + f + '" value="' + v + '" style="width:100%; padding:6px;"></label>';
+    el.innerHTML = '<div class="student-name" style="font-size:1.3rem;">' + nameBlock(st) + '</div><div class="v2-sub" style="margin:0; text-align:center;">🎯 게이지 <b>' + s.gauge + '/' + s.target + '</b>' + (left ? ' · 고를 수 있는 쿠폰 <b>' + left + '장</b>' : '') + '<br>점수 합계 ' + s.net + ' · 받음 ' + cp.summary.issued + ' · 씀 ' + cp.summary.used + '</div>' +
+      '<div class="v2-row"><select class="v2-in" style="flex:1; width:0;">' + opts + '</select></div><div class="v2-row"><button type="button" class="v2-chip" style="flex:1; padding:8px;" data-a="gauge"' + (left ? '' : ' disabled') + '>게이지로 발급</button><button type="button" class="v2-chip" style="flex:1; padding:8px;" data-a="gift">그냥 주기</button></div>' +
+      cp.list.map(k => '<div style="background:#f7fbff; border-radius:10px; padding:8px;"><b>' + esc(k.name) + '</b> <span class="v2-sub">' + esc(k.date) + '</span><div class="v2-row" style="margin-top:4px;"><button type="button" class="v2-del" data-use="' + esc(k.id) + '">사용</button><button type="button" class="v2-del" data-cancel="' + esc(k.id) + '">발급 취소</button></div></div>').join('') +
+      '<details class="v2-more"><summary>점수 고치기</summary><div class="v2-row">' + num('pt', st.accumulatedPoints || 0, '더하거나 뺄 점수') + num('dr', st.drawCountUsed || 0, '보상 받은 횟수') + '</div></details>';
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b || !canSaveData()) return;
+      if (b.dataset.use || b.dataset.cancel) { const k = cp.list.find(x => String(x.id) === (b.dataset.use || b.dataset.cancel)); if (k) (b.dataset.use ? useCoupon : cancelCoupon)(st, k); return; }
+      const name = (config.coupons || [])[el.querySelector('select').value]; if (!name) { alert('줄 쿠폰을 먼저 골라 주세요.'); return; }
+      if (b.dataset.a === 'gauge') { takeCoupon(st, name); return; }
+      const id = Date.now() + Math.random(); cp.summary.issued += 1; cp.list.push({ id: id, name: name, date: getLocalTodayStr() });
+      (cp.history = cp.history || []).push({ id: Date.now(), name: name, date: getLocalTodayStr(), action: '발급' }); markAsUnsaved(st.id); renderAll();
+    };
+    el.onchange = e => { const f = e.target.dataset.n; if (f === 'pt') updateManualPoints(st.id, e.target.value); if (f === 'dr') updateDrawCount(st.id, e.target.value); };
+    grid.appendChild(el);
+  });
+  renderGlobalCouponHistory();
+}
+
+/* ================= 10. 지금 앱 기록 가져오기 · 결석 읽기 ================= */
+async function importFromMain() {
+  if (typeof PraiseDB === 'undefined' || !PraiseDB.readMain) { alert('이 화면에서는 가져올 수 없습니다.'); return; }
+  if (serverDataReady && (hasUnsaved() || saving)) await flushSaves();
+  if (!confirm('지금 쓰는 칭찬밭의 기록을 ver2로 복사할까요?\n\n· 지금 쓰는 칭찬밭은 읽기만 하고 바꾸지 않습니다.\n· ver2에서만 시험한 기록과 설정은 모두 지워지고, 복사한 내용으로 바뀝니다.')) return;
+  try {
+    showToast('⏳ 가져오는 중… 창을 닫지 마세요.');
+    const r = await PraiseDB.importAll(await PraiseDB.readMain());
+    alert('✅ 학생 ' + r.students + '명, 기록 ' + r.records + '건을 가져왔습니다.'); reloadApp();
+  } catch (e) { alert('⚠️ 가져오지 못했습니다: ' + e.message); }
+}
+async function loadAbsences() {
+  if (!window.DiaryLink || !DiaryLink.absences) return;
+  try { const l = await DiaryLink.absences(); if (l) { absences = l.map(x => ({ name: bareName(x.name), from: x.from, to: x.to })); renderStatsTab(); } } catch (e) { console.warn('원다이어리 출결:', e); }
+}
+function checkRosterLink() {} // ver2는 시험판이라 통합앱의 명부 보내기·학년도 마감과 연결하지 않음
+
+$id('mission-manager').addEventListener('click', missionManagerClick); $id('self-switches').addEventListener('click', missionManagerClick); $id('mission-manager').addEventListener('change', missionManagerChange);
+$id('st-nav').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { SV.view = b.dataset.v; renderStatsTab(); } });
+$id('st-body').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.who) openSheet(students.find(s => String(s.id) === b.dataset.who).id, false);
+  else if (b.dataset.p) { SV.period = b.dataset.p; renderStatsTab(); }
+  else if (b.dataset.s) { if (SV.sort === b.dataset.s) SV.desc = !SV.desc; else { SV.sort = b.dataset.s; SV.desc = b.dataset.s !== 'no'; } renderStatsTab(); }
+});
+$id('st-body').addEventListener('input', e => { const f = e.target.dataset.f; if (f) { SV[f] = e.target.value; renderFind(); } });
+$id('sheet-card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) closeSheet(); else if (b.dataset.p) { sheet.period = b.dataset.p; renderSheet(); } });
