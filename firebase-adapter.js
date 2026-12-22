@@ -14,7 +14,7 @@
 
   /* ---------- 1. 데이터 모양 맞추기 (Code.gs의 저장·읽기 규칙 그대로) ---------- */
   function studentToRow(st) {
-    var roleStr = JSON.stringify({ role1: st.assignedRole1 || '', role2: st.assignedRole2 || '', gender: st.gender || '', final: Number(st.finalRole) || 0, v2: Number(st.roleModel) === 2 ? 2 : 0, photo: st.photo || '', grade: st.grade || '', cls: st.cls || '', num: st.num || '', log: Array.isArray(st.roleLog) ? st.roleLog : [] });
+    var roleStr = JSON.stringify({ role1: st.assignedRole1 || '', role2: st.assignedRole2 || '', gender: st.gender || '', final: Number(st.finalRole) || 0, v2: Number(st.roleModel) === 2 ? 2 : 0, photo: st.photo || '', grade: st.grade || '', cls: st.cls || '', num: st.num || '', log: Array.isArray(st.roleLog) ? st.roleLog : [], sl: st.speechLog && Object.keys(st.speechLog).length ? st.speechLog : undefined });
     return [
       st.id, st.name, st.speechCount, JSON.stringify(st.roleDailyCheck || {}), JSON.stringify(st.morningDailyCheck || {}),
       st.angelCount, JSON.stringify(st.coupons || {}), roleStr, st.initialBoardLevel || 0,
@@ -26,9 +26,9 @@
   }
 
   function rowToStudent(row) {
-    var role1 = '', role2 = '', gender = '', finalRole = 0, roleModel = 0, photo = '', roleLog = [], grade = '', cls = '', num = '';
-    if (row[7]) { try { var r = JSON.parse(row[7]); role1 = r.role1 || ''; role2 = r.role2 || ''; gender = r.gender || ''; finalRole = Number(r.final) || 0; roleModel = Number(r.v2) === 2 ? 2 : 0; photo = typeof r.photo === 'string' ? r.photo : ''; roleLog = Array.isArray(r.log) ? r.log : []; grade = String(r.grade || ''); cls = String(r.cls || ''); num = String(r.num || ''); } catch (e) { role1 = row[7]; } }
-    return {
+    var speechLog = null, role1 = '', role2 = '', gender = '', finalRole = 0, roleModel = 0, photo = '', roleLog = [], grade = '', cls = '', num = '';
+    if (row[7]) { try { var r = JSON.parse(row[7]); role1 = r.role1 || ''; role2 = r.role2 || ''; gender = r.gender || ''; finalRole = Number(r.final) || 0; roleModel = Number(r.v2) === 2 ? 2 : 0; photo = typeof r.photo === 'string' ? r.photo : ''; roleLog = Array.isArray(r.log) ? r.log : []; grade = String(r.grade || ''); cls = String(r.cls || ''); num = String(r.num || ''); speechLog = isObj(r.sl) ? r.sl : null; } catch (e) { role1 = row[7]; } }
+    var out = {
       id: row[0], name: row[1], speechCount: Number(row[2]) || 0,
       roleDailyCheck: row[3] ? JSON.parse(row[3]) : {}, morningDailyCheck: row[4] ? JSON.parse(row[4]) : {},
       angelCount: Number(row[5]) || 0, coupons: row[6] ? JSON.parse(row[6]) : {},
@@ -39,6 +39,8 @@
       redCardCount: Number(row[15]) || 0, redCardReasons: row[16] ? JSON.parse(row[16]) : [], accumulatedPoints: Number(row[17]) || 0,
       missionHistory: row[18] ? JSON.parse(row[18]) : []
     };
+    if (speechLog) out.speechLog = speechLog; // 날짜별 실제 발표 횟수 (없으면 칸 자체를 만들지 않아 예전 자료와 모양이 같음)
+    return out;
   }
 
   function normalizeStudent(st) { return rowToStudent(studentToRow(st)); }
