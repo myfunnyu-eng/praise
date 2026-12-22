@@ -199,13 +199,13 @@ function lineChart(o) {
   const lastI = l => { for (let i = n - 1; i >= 0; i--) if (l[i] !== null) return i; return -1; };
   let g = ''; [0, 0.5, 1].forEach(k => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(max * k) + '" y2="' + y(max * k) + '" stroke="' + (k ? '#e7e7e7' : '#c2c2c2') + '"/><text x="' + (L - 7) + '" y="' + (y(max * k) + 4) + '" text-anchor="end">' + Math.round(max * k * 10) / 10 + '</text>'; });
   const step = Math.ceil(n / 7); o.labels.forEach((t, i) => { if (i % step === 0) g += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(t) + '</text>'; });
-  if (o.b) g += '<path d="' + path(o.b) + '" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="6 5"/>';
-  g += '<path d="' + path(o.a) + '" fill="none" stroke="#257de0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
-  if (n <= 14) o.a.forEach((v, i) => { if (v !== null) g += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>'; });
+  if (o.b) g += '<path d="' + path(o.b) + '" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="6 5" class="a-fade"/>';
+  g += '<path class="a-draw" pathLength="1" d="' + path(o.a) + '" fill="none" stroke="#257de0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  if (n <= 14) o.a.forEach((v, i) => { if (v !== null) g += '<circle class="a-pop" style="animation-delay:' + (0.2 + 1.1 * i / n).toFixed(2) + 's" cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>'; });
   const ia = lastI(o.a), ib = o.b ? lastI(o.b) : -1; let ya = ia >= 0 ? y(o.a[ia]) : 0, yb = ib >= 0 ? y(o.b[ib]) : 0;
   if (ia >= 0 && ib >= 0 && Math.abs(ya - yb) < 17) { const mid = (ya + yb) / 2, s = ya <= yb ? -1 : 1; ya = mid + s * 9; yb = mid - s * 9; }
-  if (ia >= 0) g += '<text class="val" x="' + (W - R + 9) + '" y="' + (ya + 4) + '">' + esc(o.name || '나') + ' ' + f(o.a[ia]) + '</text>';
-  if (ib >= 0) g += '<text x="' + (W - R + 9) + '" y="' + (yb + 4) + '">평균 ' + f(o.b[ib]) + '</text>';
+  if (ia >= 0) g += '<text class="val a-late" x="' + (W - R + 9) + '" y="' + (ya + 4) + '">' + esc(o.name || '나') + ' ' + f(o.a[ia]) + '</text>';
+  if (ib >= 0) g += '<text class="a-late" x="' + (W - R + 9) + '" y="' + (yb + 4) + '">평균 ' + f(o.b[ib]) + '</text>';
   const w = (W - L - R) / (n - 1); o.labels.forEach((t, i) => { if (o.a[i] === null && !(o.b && o.b[i] !== null)) return; g += '<rect class="hit" x="' + (x(i) - w / 2) + '" y="' + T + '" width="' + w + '" height="' + (H - T - Bt) + '"' + tip((o.long ? o.long[i] : t) + ' · ' + (o.name || '나') + ' ' + (o.a[i] === null ? '-' : f(o.a[i])) + (o.b && o.b[i] !== null ? ' · 평균 ' + f(o.b[i]) : '')) + '/>'; });
   return (o.b ? '<div class="v2-legend"><span><i></i>' + esc(o.name || '나') + '</span><span><i class="avg"></i>우리 반 평균</span></div>' : '') + '<svg class="v2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title || '') + '">' + g + '</svg>' + dataTable(['', o.name || '나'].concat(o.b ? ['반 평균'] : []), o.labels.map((t, i) => [o.long ? o.long[i] : t, o.a[i] === null ? '-' : f(o.a[i])].concat(o.b ? [o.b[i] === null ? '-' : f(o.b[i])] : [])));
 }
@@ -215,31 +215,76 @@ function columnChart(o) {
   const f = v => (Math.round(v * 10) / 10) + (o.unit || '');
   return '<svg class="v2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title || '') + '"><line x1="0" x2="' + W + '" y1="' + (H - Bt) + '" y2="' + (H - Bt) + '" stroke="#c2c2c2"/>' + o.labels.map((t, i) => {
     const h = (H - T - Bt) * vals[i] / max, X = 5 + w * i + (w - bw) / 2, Y = H - Bt - h, r = Math.min(4, h);
-    return (h > 0 ? '<path fill="' + (o.color || '#257de0') + '" d="M' + X + ' ' + (H - Bt) + 'V' + (Y + r) + 'q0 -' + r + ' ' + r + ' -' + r + 'h' + (bw - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + (H - Bt) + 'Z"' + tip(t + ' · ' + f(vals[i])) + '/>' : '') +
-      '<text class="val" x="' + (X + bw / 2) + '" y="' + (Y - 6) + '" text-anchor="middle">' + (o.vals[i] === null ? '-' : f(vals[i])) + '</text><text x="' + (X + bw / 2) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(t) + '</text>';
+    return (h > 0 ? '<path class="a-grow" style="animation-delay:' + (0.06 * i).toFixed(2) + 's" fill="' + (o.color || '#257de0') + '" d="M' + X + ' ' + (H - Bt) + 'V' + (Y + r) + 'q0 -' + r + ' ' + r + ' -' + r + 'h' + (bw - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + (H - Bt) + 'Z"' + tip(t + ' · ' + f(vals[i])) + '/>' : '') +
+      '<text class="val a-late" x="' + (X + bw / 2) + '" y="' + (Y - 6) + '" text-anchor="middle">' + (o.vals[i] === null ? '-' : f(vals[i])) + '</text><text x="' + (X + bw / 2) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(t) + '</text>';
   }).join('') + '</svg>';
 }
+let donutNo = 0;
 /** 원그래프: 많은 순서로 6개까지, 나머지는 '그 밖에' */
 function donut(items, unit, empty) {
   items = items.filter(x => x[1] > 0); const sum = items.reduce((n, x) => n + x[1], 0);
   if (!sum) return '<div class="v2-none">' + empty + '</div>';
   let l = items.slice(0, 7); if (items.length > 7) l = items.slice(0, 6).concat([['그 밖에', items.slice(6).reduce((n, x) => n + x[1], 0)]]);
   const col = i => items.length > 7 && i === 6 ? '#b5b5b5' : HUES[i], pt = (a, r) => (70 + r * Math.sin(a)).toFixed(2) + ' ' + (70 - r * Math.cos(a)).toFixed(2); let at = 0;
-  const arcs = l.map((x, i) => {
-    const t = tip(x[0] + ' · ' + x[1] + unit + ' (' + Math.round(100 * x[1] / sum) + '%)');
+  const mid = 'dm' + (++donutNo), arcs = l.map((x, i) => {
+    const t = ' data-slice="' + i + '" data-big="' + x[1] + '" data-small="' + Math.round(100 * x[1] / sum) + '%"' + tip(x[0] + ' · ' + x[1] + unit + ' (' + Math.round(100 * x[1] / sum) + '%)');
     if (l.length === 1) return '<circle cx="70" cy="70" r="52" fill="none" stroke="' + col(i) + '" stroke-width="26"' + t + '/>';
     const a = at, b = at += 2 * Math.PI * x[1] / sum, big = b - a > Math.PI ? 1 : 0;
     return '<path fill="' + col(i) + '" stroke="#fff" stroke-width="2" d="M' + pt(a, 65) + 'A65 65 0 ' + big + ' 1 ' + pt(b, 65) + 'L' + pt(b, 39) + 'A39 39 0 ' + big + ' 0 ' + pt(a, 39) + 'Z"' + t + '/>';
   }).join('');
-  return '<div class="v2-donut"><svg class="v2-svg" viewBox="0 0 140 140" role="img" aria-label="원그래프">' + arcs + '<text class="big" x="70" y="78" text-anchor="middle">' + sum + '</text></svg><ul>' + l.map((x, i) => '<li><i style="background:' + col(i) + '"></i><span>' + esc(x[0]) + '</span><b>' + x[1] + unit + '</b></li>').join('') + '</ul></div>';
+  return '<div class="v2-donut"><svg class="v2-svg" viewBox="0 0 140 140" role="img" aria-label="원그래프"><mask id="' + mid + '" maskUnits="userSpaceOnUse" x="-10" y="-10" width="160" height="160"><circle class="a-sweep" pathLength="1" cx="70" cy="70" r="52" fill="none" stroke="#fff" stroke-width="42" transform="rotate(-90 70 70)"/></mask><g mask="url(#' + mid + ')">' + arcs + '</g><text class="big" x="70" y="74" text-anchor="middle" data-up="' + sum + '">' + sum + '</text><text class="small" x="70" y="91" text-anchor="middle">모두</text></svg><ul>' + l.map((x, i) => '<li data-li="' + i + '"><i style="background:' + col(i) + '"></i><span>' + esc(x[0]) + '</span><b>' + x[1] + unit + '</b></li>').join('') + '</ul></div>';
 }
 function dataTable(head, rows) { return '<details class="v2-more"><summary>숫자로 보기</summary><div style="overflow:auto; max-height:240px;"><table class="v2-table"><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></details>'; }
 const tipBox = document.createElement('div'); tipBox.className = 'v2-tip'; document.body.appendChild(tipBox);
-document.addEventListener('pointermove', e => {
+function showTip(e) {
   const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { tipBox.style.display = 'none'; return; }
   tipBox.textContent = t.dataset.tip; tipBox.style.display = 'block';
-  tipBox.style.left = Math.max(6, Math.min(innerWidth - tipBox.offsetWidth - 6, e.clientX + 12)) + 'px'; tipBox.style.top = Math.max(6, e.clientY - 40) + 'px';
-});
+  tipBox.style.left = Math.max(6, Math.min(innerWidth - tipBox.offsetWidth - 6, e.clientX + 12)) + 'px'; tipBox.style.top = Math.max(6, e.clientY - 46) + 'px';
+}
+document.addEventListener('pointermove', showTip); document.addEventListener('pointerdown', showTip); // 태블릿에서는 누르면 나옴
+
+/* 움직임: 그래프가 화면에 보일 때 시작. '동작 줄이기'를 켠 기기에서는 움직이지 않음 */
+const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function countUp(el) {
+  const n = Number(el.dataset.up), unit = el.dataset.unit || ''; if (!n) return;
+  let t0 = 0, over = false; const end = () => { if (!over && el.dataset.up) { over = true; el.textContent = n + unit; } };
+  const step = t => { if (over || !el.dataset.up) return; if (!t0) t0 = t; const k = Math.min(1, (t - t0) / 900); if (k >= 1) { end(); return; } el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))) + unit; requestAnimationFrame(step); };
+  requestAnimationFrame(step); setTimeout(end, 1300);
+}
+function playCharts(box, play) {
+  const cards = box.querySelectorAll('.v2-card');
+  if (!play || calm() || !window.IntersectionObserver) { cards.forEach(c => c.classList.add('still')); return; }
+  const io = new IntersectionObserver(l => l.forEach(x => { if (!x.isIntersecting) return; io.unobserve(x.target); x.target.classList.add('go'); x.target.querySelectorAll('[data-up]').forEach(countUp); }), { threshold: 0.25 });
+  cards.forEach(c => { c.classList.add('wait'); io.observe(c); });
+}
+/* 원그래프 조각을 누르거나 가리키면 가운데에 그 몫이 나오고 이름표가 커짐 */
+function pickSlice(e) {
+  const li = e.target.closest && e.target.closest('.v2-donut li'), s = e.target.closest && (e.target.closest('[data-slice]') || (li && li.closest('.v2-donut').querySelector('[data-slice="' + li.dataset.li + '"]'))); if (!s) return;
+  const box = s.closest('.v2-donut'), big = box.querySelector('.big'), small = box.querySelector('.small'); if (s.classList.contains('on')) return;
+  box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); s.classList.add('on'); const row = box.querySelector('[data-li="' + s.dataset.slice + '"]'); if (row) row.classList.add('on');
+  big.removeAttribute('data-up'); big.textContent = s.dataset.small; small.textContent = s.dataset.big + '번';
+}
+document.addEventListener('pointerover', pickSlice); document.addEventListener('click', pickSlice);
+/** 누른 자리에서 그림이 팡 */
+function burst(x, y, icons, n) {
+  if (calm()) return;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span'), a = Math.random() * 2 * Math.PI, d = 50 + Math.random() * (n > 20 ? 260 : 80); s.className = 'v2-burst'; s.textContent = icons[i % icons.length];
+    s.style.cssText = 'left:' + x + 'px; top:' + y + 'px; --x:' + Math.round(Math.cos(a) * d) + 'px; --y:' + Math.round(Math.sin(a) * d) + 'px; --r:' + Math.round(Math.random() * 360) + 'deg;';
+    document.body.appendChild(s); setTimeout(() => s.remove(), 1300);
+  }
+}
+/** 다음 쿠폰까지 모은 만큼 자라는 식물 */
+function plantOf(s) {
+  const k = s.target ? s.gauge / s.target : 0, left = Math.max(0, s.target - s.gauge);
+  if (k >= 1) return ['🍎', '열매가 열렸어요! 쿠폰을 고를 수 있어요']; const t = ' (쿠폰까지 ' + left + '점)';
+  return k >= 0.75 ? ['🌻', '활짝 피었어요!' + t] : k >= 0.5 ? ['🌷', '꽃봉오리가 나왔어요!' + t] : k >= 0.25 ? ['🌿', '쑥쑥 자라는 중!' + t] : ['🌱', '새싹이 돋았어요!' + t];
+}
+const CHEER = ['오늘도 한 걸음 자랐어요!', '꾸준함이 가장 큰 힘이에요!', '작은 실천이 쌓이고 있어요!', '물을 줘서 고마워요! 💧', '내일도 만나요!'];
+function cheerPlant(b) {
+  const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, ['💧', '✨', '🌸'], 12);
+  b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); showToast(CHEER[Math.floor(Math.random() * CHEER.length)]);
+}
 
 /* ================= 5. 학생 한 장 (선생님용 · 학생용) ================= */
 let sheet = null; // {id, mine, period}
@@ -276,12 +321,12 @@ function renderSheet() {
   const areas = B.areas.map(a => ({ a: a, x: doneOf(B, st, [a], from, to) })).filter(r => r.x.t >= 3).sort((p, q) => q.x.t - p.x.t).slice(0, 8);
   const bars = areas.length ? '<div class="v2-legend"><span><i></i>' + esc(who) + '</span><span><i class="avg"></i>우리 반 평균</span></div><div class="v2-bars">' + areas.map(r => {
     const p = pctOf(r.x), c = classRate(B, [r.a], from, to), l = areaLabel(r.a, B);
-    return '<span>' + esc(l) + '</span><span class="v2-bar"' + tip(l + ' · ' + r.x.n + '/' + r.x.t + '번 · 반 평균 ' + c + '%') + '><i style="width:' + p + '%"></i><b style="left:' + c + '%"></b></span><span>' + p + '%</span>';
+    return '<span>' + esc(l) + '</span><span class="v2-bar"' + tip(l + ' · ' + r.x.n + '/' + r.x.t + '번 · 반 평균 ' + c + '%') + '><i class="a-wide" style="width:' + p + '%"></i><b class="a-late" style="left:' + c + '%"></b></span><span data-up="' + p + '" data-unit="%">' + p + '%</span>';
   }).join('') + '</div>' : '<div class="v2-none">이 기간에는 셀프체크 기록이 적어요.</div>';
   const hw = homeworkCum(B, st, from, to), ms = monthsIn(from, to).filter(m => B.days.some(d => d.slice(0, 7) === m)), ml = ms.map(m => Number(m.slice(5)) + '월');
   const angel = countBy(inRange(st.angelReasons, from, to).map(r => r.reason)), reds = countBy(inRange(st.redCardReasons, from, to).map(r => r.reason));
   let h = '<div class="v2-head"><h2>' + avatarHtml(st) + esc(mine ? bareName(st.name) + '의 기록' : st.name) + '</h2><div class="v2-row">' + PERIODS.map(p => '<button type="button" class="v2-chip ' + (p[0] === sheet.period ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>').join('') + '<button type="button" class="v2-chip" data-x="1">닫기 ✕</button></div></div>';
-  if (mine) h += '<div class="v2-msg">' + sheetMessage(B, st) + '</div>'; else h += teacherSummary(B, st, from, to);
+  if (mine) { const pl = plantOf(getStudentStats(st)); h += '<div class="v2-hero"><button type="button" class="v2-plant" data-plant="1" aria-label="내 식물 누르기">' + pl[0] + '</button><div><b class="v2-hero-name">' + pl[1] + '</b><div>' + sheetMessage(B, st) + '</div></div></div>'; } else h += teacherSummary(B, st, from, to);
   h += '<div class="v2-two"><div class="v2-card"><h3>얼마나 꾸준히 했을까?</h3><div class="v2-sub">' + (mine ? '해야 할 때 한 비율이에요. 점선은 우리 반 평균이에요.' : '반에서 확인한 날 가운데 체크한 비율 (결석한 날 제외)') + '</div>' + bars + '</div>' +
     '<div class="v2-card"><h3>숙제 체크가 쌓인 모습</h3>' + lineChart(Object.assign(hw, { unit: '개', name: who, title: '숙제 체크 누적' })) + '</div></div>';
   h += '<div class="v2-three"><div class="v2-card"><h3>칭찬을 모은 곳</h3>' + donut(praiseItems(B, st, from, to), '번', '이 기간에는 기록이 없어요.') + '</div><div class="v2-card"><h3>받은 천사 칭찬</h3>' + donut(angel, '번', mine ? '아직 없어요. 친구를 도우며 첫 천사 칭찬을 받아 볼까요?' : '이 기간에 받은 천사 칭찬이 없습니다.') + '</div>' +
@@ -289,7 +334,7 @@ function renderSheet() {
   h += '<div class="v2-two"><div class="v2-card"><h3>달마다 실천한 비율</h3>' + lineChart({ labels: ml, a: ms.map(m => pctOf(doneOf(B, st, B.areas, m + '-01', m + '-31'))), b: ms.map(m => classRate(B, B.areas, m + '-01', m + '-31')), max: 100, unit: '%', name: who, title: '달별 실천율' }) + '</div>' +
     '<div class="v2-card"><h3>달마다 발표한 횟수</h3>' + lineChart({ labels: ml, a: ms.map(m => speechSum(st, m + '-01', m + '-31')), b: ms.map(m => students.reduce((n, s) => n + speechSum(s, m + '-01', m + '-31'), 0) / students.length), unit: '번', name: who, title: '달별 발표' }) + '</div></div>';
   if (!mine) h += '<div class="v2-two"><div class="v2-card"><h3>달마다 받은 레드카드</h3>' + columnChart({ labels: ml, vals: ms.map(m => inRange(st.redCardReasons, m + '-01', m + '-31').length), unit: '번', color: '#ec4647' }) + '</div><div class="v2-card"><h3>기록 목록</h3><div style="max-height:260px; overflow:auto;">' + recordRows(allRecords([st]).filter(r => r.date >= from && r.date <= to), 150, true) + '</div></div></div>';
-  const card = $id('sheet-card'), top = card.scrollTop; card.innerHTML = h; card.scrollTop = top;
+  const card = $id('sheet-card'), top = card.scrollTop; card.innerHTML = h; card.scrollTop = top; card.classList.toggle('mine', mine); playCharts(card, true);
 }
 const arrow = (l, unit) => l.slice(0, 3).map(x => '<b>' + esc(x.label) + '</b> ' + x.from + unit + ' → ' + x.to + unit).join(', ');
 function teacherSummary(B, st, from, to) {
@@ -361,8 +406,13 @@ function grownFriends(B) {
 function classPraise(from, to) { return students.reduce((n, st) => n + inRange(st.missionHistory, from, to).length + inRange(st.angelReasons, from, to).length, 0); }
 function togetherText() { const t = getLocalTodayStr(), mon = getMondayStr(t); return '🤝 우리 반이 함께 모은 칭찬 · 오늘 <b>' + classPraise(t, t) + '개</b> · 이번 주 <b>' + classPraise(mon, t) + '개</b> · 올해 <b>' + classPraise('0', t).toLocaleString() + '개</b>'; }
 function whoRow(x) { return '<div class="v2-look"><button type="button" class="v2-link" data-who="' + esc(x[0].id) + '">' + esc(x[0].name) + '</button><div>' + x[1] + '</div></div>'; }
+let statsKey = '';
 function renderStatsTab() {
-  if (!$id('tab-stats').classList.contains('active')) return;
+  if (!$id('tab-stats').classList.contains('active')) { statsKey = ''; return; }
+  drawStats();
+  const key = SV.view + SV.period; playCharts($id('st-body'), key !== statsKey); statsKey = key; // 다른 기기의 저장으로 다시 그릴 때는 움직임 없이
+}
+function drawStats() {
   const views = [['look', '👀 오늘 살펴볼 학생'], ['table', '📋 학생별 표'], ['flow', '📈 우리 반 흐름'], ['find', '🔍 기록 찾기']];
   $id('st-nav').innerHTML = views.map(v => '<button type="button" class="' + (v[0] === SV.view ? 'active' : '') + '" data-v="' + v[0] + '">' + v[1] + '</button>').join('');
   const B = buildStats(), box = $id('st-body'), P = periodOf(B, SV.period);
@@ -419,6 +469,7 @@ function renderOnePassModalContent() {
   list.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.me) { openSheet(st.id, true); return; }
+    if (!b.classList.contains('checked')) burst(e.clientX, e.clientY, ['⭐', '✨', '💛'], 9);
     if (b.dataset.ms) toggleMission(st.id, b.dataset.ms);
     else {
       if (b.dataset.hw !== undefined) st.homeworkCheck = Object.assign({}, st.homeworkCheck, { [b.dataset.hw]: !(st.homeworkCheck || {})[b.dataset.hw] });
@@ -436,7 +487,7 @@ function renderOnePassModalContent() {
     c = '<div class="v2-pick"><b>🎉 목표 달성! 쿠폰을 하나 골라요</b><div class="v2-sub" style="margin:4px 0 0;">' + (couponPick >= 0 ? '이 쿠폰으로 할까요? 받으면 바꿀 수 없어요.' : (left > 1 ? '모두 ' + left + '번 고를 수 있어요. 한 번에 하나씩!' : '여러 쿠폰 가운데 딱 하나만 고를 수 있어요.')) + '</div>' +
       (couponPick >= 0 ? '<button type="button" class="go" data-get="1">✅ 「' + esc(names[couponPick]) + '」 받기</button><button type="button" data-ck="-1">다시 고르기</button>' : names.map((n, i) => '<button type="button" data-ck="' + i + '">🎟️ ' + esc(n) + '</button>').join('')) + '</div>';
   } else if (left > 0) c = '<div class="v2-pick"><b>🎉 목표 달성!</b><div class="v2-sub" style="margin:4px 0 0;">선생님께 말씀드리고 보상을 받아요.</div></div>';
-  else c = '<div class="v2-sub">🎯 다음 쿠폰까지 <b>' + Math.max(0, s.target - s.gauge) + '점</b> 남았어요. (' + s.gauge + '/' + s.target + ')</div><span class="v2-meter" style="width:100%; display:block; height:12px; margin-bottom:10px;"><i style="width:' + Math.min(100, 100 * s.gauge / s.target) + '%"></i></span>';
+  else c = '<div class="v2-gauge-plant">' + plantOf(s)[0] + '</div><div class="v2-sub">다음 쿠폰까지 <b>' + Math.max(0, s.target - s.gauge) + '점</b> 남았어요. (' + s.gauge + '/' + s.target + ')</div><span class="v2-meter" style="width:100%; display:block; height:12px; margin-bottom:10px;"><i style="width:' + Math.min(100, 100 * s.gauge / s.target) + '%"></i></span>';
   c += cp.list.length ? cp.list.map(k => '<div class="onepass-item" style="padding:10px 14px;"><div><b>' + esc(k.name) + '</b><div class="v2-sub" style="margin:0;">' + esc(k.date) + '에 받음</div></div><button class="btn-action" style="background-color:var(--accent-red); padding:8px 16px;" data-use="' + esc(k.id) + '">사용</button></div>').join('') : '<div class="v2-none">가지고 있는 쿠폰이 없어요.</div>';
   const box = $id('onepass-coupon-list'); box.innerHTML = c;
   box.onclick = e => {
@@ -458,6 +509,7 @@ function takeCoupon(st, name) {
   (st.coupons.history = st.coupons.history || []).push({ id: id, at: Date.now(), name: name, date: today, action: '셀프 발급' });
   couponPick = -1; markAsUnsaved(st.id); flushSaves(); renderAll();
   if (currentOnePassStudentId === st.id) renderOnePassModalContent();
+  burst(innerWidth / 2, innerHeight / 3, ['🎉', '🎊', '🎟️', '⭐', '🌸'], 34);
   showToast('🎟️ 「' + name + '」 쿠폰을 받았어요!');
 }
 function useCoupon(st, k) {
@@ -524,4 +576,4 @@ $id('st-body').addEventListener('click', e => {
   else if (b.dataset.s) { if (SV.sort === b.dataset.s) SV.desc = !SV.desc; else { SV.sort = b.dataset.s; SV.desc = b.dataset.s !== 'no'; } renderStatsTab(); }
 });
 $id('st-body').addEventListener('input', e => { const f = e.target.dataset.f; if (f) { SV[f] = e.target.value; renderFind(); } });
-$id('sheet-card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) closeSheet(); else if (b.dataset.p) { sheet.period = b.dataset.p; renderSheet(); } });
+$id('sheet-card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) closeSheet(); else if (b.dataset.plant) cheerPlant(b); else if (b.dataset.p) { sheet.period = b.dataset.p; renderSheet(); } });

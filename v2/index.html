@@ -11,6 +11,8 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-adapter.js"></script>
   <script src="diary-link.js"></script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
   <link rel="stylesheet" href="v2.css">
   <style>
     .diary-chip { border: 2px solid var(--border-color); background: #fff; color: var(--text-muted); border-radius: 30px; padding: 6px 14px; font-weight: 800; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
@@ -1121,6 +1123,8 @@
 
     function applyTheme() {
       const body = document.body;
+      // 처음 색 그대로면 하늘색 배경, 선생님이 고른 색이 있으면 그 색 위에 언덕과 구름
+      body.classList.toggle('own-bg', !!config.themeBgColor && !['#fdfbf7', '#f1f5f9'].includes(config.themeBgColor.toLowerCase()));
       if (config.themeBgColor) { body.style.backgroundColor = config.themeBgColor; } else { body.style.backgroundColor = '#fdfbf7'; }
       if (config.themeBgImage) {
         body.style.backgroundImage = `url('${config.themeBgImage}')`;
@@ -2355,9 +2359,10 @@
               </div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; width:100%; font-size:0.95rem; font-weight:800; color:#475569; padding-top:8px; margin-top:auto; border-top:1px dashed #cbd5e1;">
-              <span title="보상 게이지">🎯 ${stats.gauge} / ${stats.target}</span>
+              <span title="쿠폰까지 모은 점수">${plantOf(stats)[0]} ${stats.gauge} / ${stats.target}</span>
               <span title="총 누적 점수">🏆 ${stats.net}</span>
             </div>
+            <div class="card-gauge"><i style="width:${Math.min(100, 100 * stats.gauge / stats.target)}%"></i></div>
           </div>
           <button class="btn-reward" ${btnDisabledAttr}>${btnText}</button>
         `;
