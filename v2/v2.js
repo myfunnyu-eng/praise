@@ -95,34 +95,31 @@ function missionManagerChange(e) {
 }
 
 /* ================= 3. 셈: 실천율 =================
- * 실천율 = 체크한 것 ÷ 반에서 그날 확인한 것. 반 학생의 20% 이상이 체크한 날(숙제는 숙제마다)만 '확인한 날'로 봄.
+ * 실천율 = 체크한 것 ÷ 반에서 그날 확인한 것. 반 학생의 20% 이상이 체크한 날(숙제와 자율 미션은 하나하나)만 '확인한 날'로 봄.
  * 결석한 날(원다이어리 출결)과 전입 앞의 날은 빼고, 오늘 것은 체크했을 때만 셈. */
 let absences = []; // [{name, from, to}] 원다이어리에서 읽은 결석. 저장하지 않음
 const bareName = n => String(n || '').replace(/^\s*\d+\s*(?:번)?[.)\s]*\s*/, '').trim();
 function dayAdd(d, n) { const p = d.split('-').map(Number), x = new Date(p[0], p[1] - 1, p[2] + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
 function dayOfWeek(d) { const p = d.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).getDay(); }
 function areaOf(h) {
-  if (h.mid) return 'mid:' + h.mid;
+  if (h.mid || /^자율 미션/.test(h.category || '')) return 'free'; // 그때그때 바뀌는 미션은 이름이 달라도 '자율 미션' 하나로 모아 셈
   if (h.category === '숙제') return 'hw'; if (h.category === '1인 1역') return 'role';
   if (h.category === '아침활동') return 'morning'; if (h.category === '잔반 ZERO') return 'zerowaste';
-  if (/^자율 미션/.test(h.category || '')) return 't:' + (h.title || h.category); // 이름을 바꿔 쓰는 칸이라 이름마다 따로 셈
   return null;
 }
-function areaLabel(a, B) {
+function areaLabel(a) {
   if (a === 'hw') return '숙제'; if (a === 'role') return '1인 1역'; if (a === 'morning') return '아침 활동'; if (a === 'zerowaste') return '잔반 ZERO';
-  if (a.indexOf('mid:') === 0) { const m = missionList().find(x => 'mid:' + x.id === a); return m ? m.name : (B.titles[a] || '미션'); }
-  return a.slice(2);
+  return '자율 미션';
 }
 function buildStats() {
-  const B = { today: getLocalTodayStr(), units: {}, mine: new Map(), titles: {}, first: new Map(), days: [], areas: [] }, dayWho = {};
+  const B = { today: getLocalTodayStr(), units: {}, mine: new Map(), first: new Map(), days: [], areas: [] }, dayWho = {};
   const see = (st, d) => { (dayWho[d] = dayWho[d] || new Set()).add(st.id); const f = B.first.get(st.id); if (!f || d < f) B.first.set(st.id, d); };
   students.forEach(st => {
     const my = {}; B.mine.set(st.id, my);
     (st.missionHistory || []).forEach(h => {
       if (!h.date) return; see(st, h.date);
       const a = areaOf(h); if (!a) return;
-      if (a.indexOf('mid:') === 0) B.titles[a] = h.title;
-      const u = a === 'hw' ? h.date + '|' + h.title : h.date;
+      const u = a === 'hw' || a === 'free' ? h.date + '|' + h.title : h.date;
       (my[a] = my[a] || new Set()).add(u);
       const U = B.units[a] = B.units[a] || {}; (U[u] = U[u] || new Set()).add(st.id);
     });
@@ -175,7 +172,7 @@ function changesOf(B, st) {
   const S = twoSpans(B, 20), up = [], down = [], redUp = [], redDown = []; if (!S) return { up, down, redUp, redDown, none: true };
   B.areas.forEach(a => {
     const x = doneOf(B, st, [a], S.a[0], S.a[1]), y = doneOf(B, st, [a], S.b[0], S.b[1]); if (x.t < 5 || y.t < 5) return;
-    const p = pctOf(x), q = pctOf(y), o = { label: areaLabel(a, B), from: p, to: q, area: a };
+    const p = pctOf(x), q = pctOf(y), o = { label: areaLabel(a), from: p, to: q, area: a };
     const m = (x.n + y.n) / (x.t + y.t), z = Math.abs(q - p) / 100 / Math.sqrt(Math.max(1e-9, m * (1 - m) * (1 / x.t + 1 / y.t)));
     const zMin = a === 'hw' ? 1.8 : 2.4; // 항목이 많을수록 우연히 걸리기 쉬워 숙제 말고는 더 엄하게
     if (z >= zMin && q - p >= 20) up.push(o); if (z >= zMin && p - q >= 20) down.push(o);
@@ -298,13 +295,13 @@ function homeworkCum(B, st, from, to) {
   return { labels: weeks.map(w => Number(w.slice(5, 7)) + '/' + Number(w.slice(8))), long: weeks.map(w => Number(w.slice(5, 7)) + '월 ' + Number(w.slice(8)) + '일 주'), a: cum(st), b: weeks.map((w, i) => rows.reduce((n, r) => n + r[i], 0) / rows.length) };
 }
 function praiseItems(B, st, from, to) {
-  const o = countBy(inRange(st.missionHistory, from, to).map(h => areaOf(h)).filter(Boolean)).map(x => [areaLabel(x[0], B), x[1]]);
+  const o = countBy(inRange(st.missionHistory, from, to).map(h => areaOf(h)).filter(Boolean)).map(x => [areaLabel(x[0]), x[1]]);
   const sp = speechSum(st, from, to), an = inRange(st.angelReasons, from, to).length;
   return o.concat([['발표', sp], ['천사 칭찬', an]]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
 }
 function josa(w, a, b) { const c = String(w).slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? a : b) : a + '(' + b + ')'; }
 function sheetMessage(B, st) {
-  const S = twoSpans(B, 20), rates = S ? B.areas.map(a => ({ l: areaLabel(a, B), x: doneOf(B, st, [a], S.b[0], S.b[1]) })).filter(r => r.x.t >= 5).map(r => Object.assign(r, { p: pctOf(r.x) })).sort((a, b) => b.p - a.p) : [];
+  const S = twoSpans(B, 20), rates = S ? B.areas.map(a => ({ l: areaLabel(a), x: doneOf(B, st, [a], S.b[0], S.b[1]) })).filter(r => r.x.t >= 5).map(r => Object.assign(r, { p: pctOf(r.x) })).sort((a, b) => b.p - a.p) : [];
   if (!rates.length) return '아직 기록이 적어요. 매일 조금씩 쌓아 봐요! 🌱';
   const c = changesOf(B, st), out = [], best = rates[0], low = rates[rates.length - 1];
   if (best.p >= 50) out.push('💪 최근 4주 동안 가장 잘 지킨 것은 <b>' + esc(best.l) + '</b>! (' + best.p + '%)');
@@ -321,7 +318,7 @@ function renderSheet() {
   const B = buildStats(), mine = sheet.mine, P = periodOf(B, sheet.period), from = P[0], to = P[1], who = mine ? '나' : bareName(st.name), red = !mine || selfOn('selfRed');
   const areas = B.areas.map(a => ({ a: a, x: doneOf(B, st, [a], from, to) })).filter(r => r.x.t >= 3).sort((p, q) => q.x.t - p.x.t).slice(0, 8);
   const bars = areas.length ? '<div class="v2-legend"><span><i></i>' + esc(who) + '</span><span><i class="avg"></i>우리 반 평균</span></div><div class="v2-bars">' + areas.map(r => {
-    const p = pctOf(r.x), c = classRate(B, [r.a], from, to), l = areaLabel(r.a, B);
+    const p = pctOf(r.x), c = classRate(B, [r.a], from, to), l = areaLabel(r.a);
     return '<span>' + esc(l) + '</span><span class="v2-bar"' + tip(l + ' · ' + r.x.n + '/' + r.x.t + '번 · 반 평균 ' + c + '%') + '><i class="a-wide" style="width:' + p + '%"></i><b class="a-late" style="left:' + c + '%"></b></span><span data-up="' + p + '" data-unit="%">' + p + '%</span>';
   }).join('') + '</div>' : '<div class="v2-none">이 기간에는 셀프체크 기록이 적어요.</div>';
   const hw = homeworkCum(B, st, from, to), ms = monthsIn(from, to).filter(m => B.days.some(d => d.slice(0, 7) === m)), ml = ms.map(m => Number(m.slice(5)) + '월');
@@ -339,7 +336,7 @@ function renderSheet() {
 }
 const arrow = (l, unit) => l.slice(0, 3).map(x => '<b>' + esc(x.label) + '</b> ' + x.from + unit + ' → ' + x.to + unit).join(', ');
 function teacherSummary(B, st, from, to) {
-  const c = changesOf(B, st), best = B.areas.map(a => ({ l: areaLabel(a, B), x: doneOf(B, st, [a], from, to), c: classRate(B, [a], from, to) })).filter(r => r.x.t >= 5).map(r => Object.assign(r, { p: pctOf(r.x) })).filter(r => r.p >= 60 && r.p >= r.c).sort((a, b) => (b.p - b.c) - (a.p - a.c)).slice(0, 3).map(r => esc(r.l) + ' ' + r.p + '% (반 평균 ' + r.c + '%)');
+  const c = changesOf(B, st), best = B.areas.map(a => ({ l: areaLabel(a), x: doneOf(B, st, [a], from, to), c: classRate(B, [a], from, to) })).filter(r => r.x.t >= 5).map(r => Object.assign(r, { p: pctOf(r.x) })).filter(r => r.p >= 60 && r.p >= r.c).sort((a, b) => (b.p - b.c) - (a.p - a.c)).slice(0, 3).map(r => esc(r.l) + ' ' + r.p + '% (반 평균 ' + r.c + '%)');
   countBy(inRange(st.angelReasons, from, to).map(r => r.reason)).filter(x => x[1] >= 2).slice(0, 3 - best.length).forEach(x => best.push('천사 칭찬 「' + esc(x[0]) + '」 ' + x[1] + '번'));
   const s = getStudentStats(st), L = ['💪 <b>강점</b> · ' + (best.join(', ') || '아직 두드러진 항목이 없습니다.')];
   if (c.none) L.push('📈 최근 4주와 그 앞 4주를 견줄 만큼 기록이 쌓이지 않았습니다.');
