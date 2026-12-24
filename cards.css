@@ -60,3 +60,36 @@
 #tab-guide .guide-box { min-height: 0; overflow: hidden; } #tab-guide .guide-box h3, #tab-guide .diary-row { flex: none; }
 #tab-guide .guide-input, #tab-guide #guide-homework-list { min-height: 0; resize: none; transition: background-color .3s, border-color .3s; word-break: keep-all; overflow-wrap: anywhere; }
 #tab-guide .guide-list-item { font-size: 1em !important; line-height: 1.4 !important; padding: .22em 0; margin: 0 !important; }
+
+/* ===== 좁은 화면: 줄바꿈해서 모두 보이게 ===== */
+@media (max-width: 1240px) { nav.tab-bar:not(:has(.nav-main)) { flex-wrap: wrap; gap: 6px; } nav.tab-bar:not(:has(.nav-main)) .nav-group { flex-wrap: wrap; overflow: visible; gap: 5px; } nav.tab-bar:not(:has(.nav-main)) button { white-space: nowrap; } }
+@media (max-width: 1240px) {
+  nav.tab-bar:not(:has(.nav-main)) .nav-group:last-child { margin-left: auto; }
+  #coupon-student-grid select { min-width: 0 !important; flex: 1 1 100% !important; } #coupon-student-grid div:has(> select) { flex-wrap: wrap; } #coupon-student-grid .btn-action { flex: 1; padding-left: 8px !important; padding-right: 8px !important; }
+  .hw-setup-box > div, .history-item, .section-header, .form-group > div, .settings-card div[style*="display: flex"], .v2-row, .cl-toolbar { flex-wrap: wrap !important; }
+  .hw-setup-box, .hw-setup-box > div, .form-group, .history-item input { min-width: 0; max-width: 100%; } .hw-setup-box label { white-space: nowrap; }
+  .settings-card input, .settings-card textarea, .settings-card select { max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .settings-card div[style*="repeat(5, 1fr)"] { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .settings-card div[style*="repeat(5, 1fr)"] input { width: 100% !important; }
+  .settings-card div[style*="display: flex"] > .form-group { flex: 1 1 190px !important; }
+}
+@media (max-width: 760px) {
+  
+  #tab-stats .section-header > div, #tab-stats .hw-setup-box, #tab-stats div[style*="display: flex"] { flex-wrap: wrap !important; } #tab-stats .stats-scroll { overflow-x: auto; }
+  nav.tab-bar:not(:has(.nav-main)) { padding: 8px 10px; } nav.tab-bar:not(:has(.nav-main)) .nav-group > button, nav.tab-bar:not(:has(.nav-main)) .dropbtn { padding: 8px 9px !important; font-size: .84rem !important; } nav.tab-bar:not(:has(.nav-main)) button > i { display: none; }
+  .sub-nav { flex-wrap: wrap !important; overflow: visible !important; } .sub-nav button { white-space: nowrap; }
+  .container { padding-bottom: 64px; }
+}
+@media (max-width: 620px) {
+  nav.tab-bar:not(:has(.nav-main)) .nav-group { display: contents; } nav.tab-bar:not(:has(.nav-main)) { justify-content: flex-start; gap: 4px; } .dropdown-content { left: auto; right: 0; }
+  .container { padding-left: 10px; padding-right: 10px; } .sub-nav button { padding: 8px 9px !important; font-size: .9rem !important; }
+  .section-title { font-size: 1.25rem !important; } .cl-btn { padding: 8px 12px; font-size: .92rem; } .btn-action { padding: 9px 13px; }
+  #tab-guide > div[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; height: auto; grid-template-rows: none; gap: 12px !important; } #tab-guide .guide-box { height: 230px; padding: 16px 18px; } #tab-guide .guide-box h3 { font-size: 1.3rem; margin-bottom: 10px; padding-bottom: 6px; } #tab-guide .guide-input { padding: 8px 10px; }
+  .intro-banner { padding: 16px 20px !important; margin-bottom: 14px !important; }
+  .student-card .btn-reward { font-size: .72rem; padding: 6px 0; } .sc-gauge, .sc-gauge div { font-size: .72rem !important; white-space: nowrap; }
+}
+@container (max-width: 112px) {
+  .sc .nm-nm { font-size: .95rem; word-break: keep-all; } .sc-days .day-check-group { gap: 2px !important; } .sc-days:not(.sc-hw) .day-check-group .day-btn { padding: 4px 0 !important; font-size: .7rem; border-radius: 5px; border-width: 1px; }
+  .sc-hw .day-check-group .day-btn { flex: 1 1 100%; font-size: .74rem; padding: 5px 2px !important; } .sc .sc-body { font-size: .72rem !important; } .sc-pass .sc-body { font-size: 1rem !important; }
+}
+@media (max-width: 620px) { #onepass-modal .modal-card { flex-direction: column !important; max-height: 92vh; overflow-y: auto !important; width: calc(100% - 20px) !important; } #onepass-modal .modal-card > div { width: 100% !important; flex: none !important; padding: 20px !important; } }
+@media (max-width: 620px) { #tab-guide .guide-box:has(#guide-events) { height: 320px; } }
