@@ -12,7 +12,7 @@
   <script>
     // ver2 로 완전 교체한 뒤에는 이 주소에서 ver2 를 엶. 옛 기록은 ?old=1 로만 봄
     var OLD_VIEW = /[?&]old=1/.test(location.search);
-    try { if (!OLD_VIEW && localStorage.getItem('praise_active') === 'v2') location.replace('v2/'); } catch (e) {}
+    try { if (!OLD_VIEW && localStorage.getItem('praise_active') === 'v2') { document.documentElement.style.cssText = 'visibility:hidden; background:#edf4f1'; location.replace('v2/'); } } catch (e) {}
   </script>
   <script src="firebase-config.js"></script>
   <script src="firebase-adapter.js"></script>
