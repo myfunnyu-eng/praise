@@ -91,3 +91,5 @@ span.av { background: linear-gradient(160deg, #f0f5f2, #dfeae5); } .nm-no { colo
 .sub-nav button { white-space: nowrap; }
 #onepass-modal .modal-card { border: 0 !important; }
 @media (max-width: 620px) { #tab-guide > div[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; min-height: 0 !important; } #tab-guide .guide-box { min-height: 200px; } }
+@media (min-width: 621px) { #tab-guide > div[style*="grid-template-columns"] { min-height: max(420px, calc(100vh - 460px)) !important; } } /* 타이머까지 한 화면에 */
+#tab-guide { padding-bottom: 52px; } /* 저장 표시가 타이머 버튼을 가리지 않게 */
