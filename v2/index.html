@@ -1134,7 +1134,9 @@
       // 처음 색 그대로면 하늘색 배경, 선생님이 고른 색이 있으면 그 색 위에 언덕과 구름
       body.classList.toggle('own-bg', !!config.themeBgColor && !['#fdfbf7', '#f1f5f9'].includes(config.themeBgColor.toLowerCase()));
       if (config.themeBgColor) { body.style.backgroundColor = config.themeBgColor; } else { body.style.backgroundColor = '#fdfbf7'; }
-      body.classList.toggle('bg-img', !!config.themeBgImage);
+      // 고른 배경색이 진하면 그 위 글씨를 흰 판에 올려 잘 보이게 함
+      const rgb = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(config.themeBgColor || ''), light = rgb ? rgb.slice(1).reduce((n, h, i) => { const v = parseInt(h, 16) / 255; return n + (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)) * [0.2126, 0.7152, 0.0722][i]; }, 0) : 1;
+      body.classList.toggle('bg-img', !!config.themeBgImage || light < 0.5);
       if (config.themeBgImage) {
         body.style.backgroundImage = `url('${config.themeBgImage}')`;
         body.style.backgroundSize = 'cover';
