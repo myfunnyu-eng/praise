@@ -1740,6 +1740,7 @@
       // 맨 위: 금요일 간식 안내 → 원다이어리 오늘 행사 → 선생님이 적은 내용 (자동 줄은 저장된 내용에 섞지 않음)
       ev.value = [snackGuideLine()].concat(diaryEventLines(), [stored]).filter(Boolean).join('\n');
       renderDiaryUI();
+      if (window.fitGuide) fitGuide();
     }
 
     /* ---------- 📔 원다이어리 연동: 오늘 숙제(알림장 숙제1~3)와 오늘 행사(학교행사)를 읽어 옴 ---------- */
@@ -4378,5 +4379,6 @@ var TM_BOARD_CSS = `
 </script>
 <script src="craft.js"></script>
 <script src="v2.js"></script>
+<script src="../guide-fit.js"></script>
 </body>
 </html>

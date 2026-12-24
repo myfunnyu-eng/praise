@@ -55,3 +55,8 @@
   .dnd-layout { grid-template-columns: minmax(0, 1fr); } .dnd-palette { position: static; flex-direction: row; flex-wrap: wrap; max-height: none; }
   #coupon-student-grid { grid-template-columns: 1fr 1fr !important; } .student-card > .student-name .av { width: 72px !important; height: 72px !important; font-size: 40px !important; }
 }
+/* 오늘의 안내: 상자 크기 고정, 글자 크기는 guide-fit.js 가 맞춤 */
+#tab-guide > div[style*="grid-template-columns"] { height: 550px; min-height: 0 !important; grid-template-rows: minmax(0, 1fr); }
+#tab-guide .guide-box { min-height: 0; overflow: hidden; } #tab-guide .guide-box h3, #tab-guide .diary-row { flex: none; }
+#tab-guide .guide-input, #tab-guide #guide-homework-list { min-height: 0; resize: none; transition: background-color .3s, border-color .3s; word-break: keep-all; overflow-wrap: anywhere; }
+#tab-guide .guide-list-item { font-size: 1em !important; line-height: 1.4 !important; padding: .22em 0; margin: 0 !important; }
