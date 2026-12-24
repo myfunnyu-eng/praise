@@ -619,12 +619,10 @@
   // v1 → ver2 완전 교체. 기록·모둠·명부 연결을 모두 옮긴 뒤 맨 마지막에 표시(classroom/active)를 바꾸므로, 중간에 끊기면 v1 이 그대로 정식임
   async function switchTo2(copy) {
     await ready; var S = fb.store, ref = function (n) { return S.doc(fb.db, 'classroom', n); }, get = function (n) { return withTimeout(S.getDocFromServer(ref(n))); };
-    if (copy) {
-      await importAll(await readMain());
-      var g = await get('groups'), l = await get('rosterLink');
-      await withTimeout(S.setDoc(ref('groups-v2'), { groups: g.exists() ? g.data().groups || [] : [], updatedAt: Date.now() }));
-      await withTimeout(S.setDoc(ref('rosterLink-v2'), l.exists() ? l.data() : { state: 'open' }));
-    }
+    if (copy) await importAll(await readMain());
+    // 모둠·명부 연결: 복사할 때는 v1 것으로, ver2 내용을 그대로 쓸 때는 ver2에 아직 없는 것만 v1에서 가져옴
+    if (copy || !(await get('groups-v2')).exists()) { var g = await get('groups'); await withTimeout(S.setDoc(ref('groups-v2'), { groups: g.exists() ? g.data().groups || [] : [], updatedAt: Date.now() })); }
+    if (copy || !(await get('rosterLink-v2')).exists()) { var l = await get('rosterLink'); await withTimeout(S.setDoc(ref('rosterLink-v2'), l.exists() ? l.data() : { state: 'open' })); }
     var n = (await exportAll()).students.length; if (!n) throw new Error('ver2에 학생이 없습니다.');
     var a = (await get('active')), old = a.exists() ? a.data() : {};
     await withTimeout(S.setDoc(ref('active'), { use: 'v2', at: Date.now(), copiedAt: copy ? Date.now() : old.copiedAt || Date.now() }));

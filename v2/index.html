@@ -962,6 +962,7 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
             <button type="button" class="btn-action" style="padding:6px 12px;" onclick="stuAddRow()">+ 줄 추가</button>
             <button type="button" class="btn-action" style="padding:6px 12px; background:#8b7bd8;" onclick="stuOpenPaste()">📋 엑셀에서 붙여넣기</button>
+            <button type="button" class="btn-action" style="padding:6px 12px; background:#4393c5;" onclick="stuFillClass()">학년·반 한 번에 채우기</button>
             <button type="button" class="btn-action" style="padding:6px 12px; background:#4393c5;" onclick="stuNumberPrefix(true)">번호를 이름 앞에 붙이기</button>
             <button type="button" class="btn-action" style="padding:6px 12px; background:#a3958c;" onclick="stuNumberPrefix(false)">이름 앞 번호 떼기</button>
             <button type="button" class="btn-action" style="padding:6px 12px; background:#a3958c;" onclick="stuSortByNumber()">번호순 정렬</button>
@@ -3347,6 +3348,12 @@
     }
 
     function stuClearAll() { if (!confirm('표의 모든 줄을 지웁니다. (새 명단을 붙여넣을 때 쓰세요)\n[설정 저장]을 누르기 전에는 실제 기록이 지워지지 않습니다. 계속할까요?')) return; stuRows = []; settingsDirty = true; renderStudentTable(); }
+    function stuFillClass() { // 모든 학생의 학년·반을 한 번에 입력
+      const v = prompt('학년과 반을 적어 주세요. 예: 5-2'); if (v === null) return;
+      const m = /^\s*(\d+)\s*(?:학년)?\s*[-\s,.\/]?\s*([^\s-]+?)\s*반?\s*$/.exec(v); if (!m) { alert('5-2 처럼 적어 주세요.'); return; }
+      stuRows.forEach(r => { if (r.name) { r.grade = m[1]; r.cls = m[2]; } }); settingsDirty = true; renderStudentTable();
+      alert(m[1] + '학년 ' + m[2] + '반으로 채웠습니다. 아래 [설정 저장 및 동기화]를 눌러야 저장됩니다.');
+    }
     function stuAddRow() { stuRows.push({ id: null, grade: '', cls: '', num: '', name: '', gender: '' }); settingsDirty = true; renderStudentTable(); const inp = document.querySelector('#stu-tbody tr:last-child input[data-f="name"]'); if (inp) inp.focus(); }
     function stuDelRow(i) { const r = stuRows[i]; if (r.id && !confirm('「' + r.name + '」 학생을 명단에서 뺍니다.\n[설정 저장]을 누르면 이 학생의 기록이 모두 삭제됩니다. 계속할까요?')) return; stuRows.splice(i, 1); settingsDirty = true; renderStudentTable(); }
     const baseName = n => String(n || '').replace(/^\s*\d+\s*[.\-)번]?\s*/, '').trim();

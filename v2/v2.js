@@ -554,8 +554,10 @@ async function importFromMain() {
   if (serverDataReady && (hasUnsaved() || saving)) await flushSaves();
   let act; try { act = await PraiseDB.readActive(); } catch (e) { alert('⚠️ 연결을 확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
   if (act.use === 'v2') { alert('이미 ver2로 교체했기 때문에 옛 기록을 다시 가져오지 않습니다.'); return; } // 정식 기록을 덮어쓰지 않도록
-  if (!confirm('지금 쓰는 칭찬밭의 기록을 ver2로 복사할까요?\n\n· 지금 쓰는 칭찬밭은 읽기만 하고 바꾸지 않습니다.\n· ver2에서만 시험한 기록과 설정은 모두 지워지고, 복사한 내용으로 바뀝니다.')) return;
+  if (!confirm('지금 쓰는 칭찬밭의 기록을 ver2로 복사할까요?\n\n· 지금 쓰는 칭찬밭은 읽기만 하고 바꾸지 않습니다.\n· ⚠️ ver2에서 고친 설정(사유 목록 등), 명단의 학년·반, 사진, 기록이 모두 지워지고 복사한 내용으로 바뀝니다.\n· 지워지기 전에 지금 ver2 내용을 PC에 백업 파일로 저장합니다.')) return;
   try {
+    let mine = null; try { mine = await PraiseDB.exportAll(); } catch (e) {}
+    if (mine && (mine.students || []).length) { downloadJsonFile(mine, 'ver2_가져오기전백업_' + getLocalTodayStr()); if (!confirm('ver2 백업 파일이 다운로드 폴더에 저장되었는지 확인해 주세요.\n\n[확인]을 누르면 가져오기를 시작합니다.')) return; }
     showToast('⏳ 가져오는 중… 창을 닫지 마세요.');
     const r = await PraiseDB.importAll(await PraiseDB.readMain());
     alert('✅ 학생 ' + r.students + '명, 기록 ' + r.records + '건을 가져왔습니다.'); reloadApp();
@@ -573,20 +575,30 @@ function drawLive() {
   document.body.classList.toggle('live2', live);
   $id('switch-card').innerHTML = live
     ? '<h3>✅ 이 칭찬밭이 정식입니다</h3><div class="v2-sub">통합앱과 포트폴리오가 이곳의 기록을 읽습니다. 옛 칭찬밭(v1)은 따로 떨어져 있고 기록은 그대로 남아 있습니다.</div><div class="v2-row"><a class="v2-chip" href="../?old=1" target="_blank" style="text-decoration:none;">📦 옛 칭찬밭(v1) 열기</a><button type="button" class="v2-chip" data-sw="back">↩️ v1로 되돌리기</button></div>'
-    : '<h3>🔁 ver2로 완전 교체</h3><div class="v2-sub">누르면 ① 지금 칭찬밭(v1) 기록을 PC에 백업하고 ② ver2로 복사한 뒤 ③ 학생들이 쓰던 주소, 통합앱, 포트폴리오가 모두 ver2를 쓰게 됩니다. 학생들이 칭찬밭을 쓰지 않는 시간에 눌러 주세요.</div><div class="v2-row"><button type="button" class="v2-me" data-sw="go" style="width:auto; padding:12px 22px;">ver2로 완전 교체하기</button></div>';
+    : '<h3>🔁 ver2로 완전 교체</h3><div class="v2-sub">누르면 두 칭찬밭의 기록을 PC에 백업한 뒤, 학생들이 쓰던 주소, 통합앱, 포트폴리오가 모두 ver2를 쓰게 됩니다. 학생들이 칭찬밭을 쓰지 않는 시간에 눌러 주세요.</div><div class="v2-row"><button type="button" class="v2-me" data-sw="keep" style="width:auto; padding:12px 22px;">지금 ver2 내용 그대로 교체하기</button><button type="button" class="v2-chip" data-sw="copy">v1 기록을 새로 복사해서 교체</button></div><div class="v2-sub"><b>그대로 교체</b>: ver2에서 고친 설정과 기록을 모두 지킵니다. · <b>새로 복사</b>: ver2에서 고친 것은 지워지고 v1 내용으로 바뀝니다.</div>';
 }
 const lastDay = l => l.reduce((m, s) => [].concat(s.missionHistory || [], s.angelReasons || [], s.redCardReasons || []).reduce((n, h) => (h && String(h.date) > n ? String(h.date) : n), m), '') || '없음';
 let switching = false;
-async function switchToV2() {
+// v1에만 있는 기록 (ver2로 가져온 뒤 v1에서 새로 적은 것이 있는지 확인)
+function onlyInV1(old, mine) {
+  const have = new Set(), out = [], each = (l, f) => l.forEach(s => ['missionHistory', 'angelReasons', 'redCardReasons'].forEach(k => (s[k] || []).forEach(h => h && f(s, k + '|' + s.id + '|' + h.id, h))));
+  each(mine, (s, key) => have.add(key)); each(old, (s, key, h) => { if (!have.has(key)) out.push({ name: s.name, date: String(h.date || ''), what: h.title || h.reason || h.category || '' }); });
+  return out.sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+async function switchToV2(keep) {
   if (switching) return; switching = true;
   try {
     if (serverDataReady && (hasUnsaved() || saving)) await flushSaves();
     const st = await PraiseDB.readActive(); if (st.use === 'v2') { location.reload(); return; }
     const old = await PraiseDB.readMain(); let mine = null; try { mine = await PraiseDB.exportAll(); } catch (e) {} if (mine && !(mine.students || []).length) mine = null;
-    const keep = !!st.copiedAt && !!mine; // 한 번 교체했다가 되돌린 경우: 그때 ver2에 쌓은 기록을 지우지 않음
+    if (keep && !mine) { alert('ver2에 학생 기록이 없습니다. [v1 기록을 새로 복사해서 교체]를 눌러 주세요.'); return; }
+    if (keep) {
+      const miss = onlyInV1(old.students, mine.students);
+      if (miss.length && !confirm('⚠️ ver2에는 없고 v1에만 있는 기록이 ' + miss.length + '건 있습니다.\n\n' + miss.slice(0, 6).map(m => '· ' + m.date + ' ' + m.name + ' ' + m.what).join('\n') + (miss.length > 6 ? '\n· …' : '') + '\n\n이대로 교체하면 이 기록은 ver2에 들어오지 않습니다. (v1과 백업 파일에는 남습니다)\n그래도 계속할까요? 잘 모르겠으면 [취소]를 누르세요.')) return;
+    }
     const info = '\n\nv1: 학생 ' + old.students.length + '명, 마지막 기록 ' + lastDay(old.students) + (mine ? '\nver2: 학생 ' + mine.students.length + '명, 마지막 기록 ' + lastDay(mine.students) : '');
     if (!confirm(keep
-      ? 'ver2로 다시 교체할까요?' + info + '\n\n예전에 교체했을 때의 ver2 기록을 그대로 이어 씁니다. v1에서 새로 적은 기록은 넘어오지 않습니다.\n(v1 기록으로 바꾸려면 [취소]를 누르고 [지금 쓰는 칭찬밭 기록 가져오기]를 먼저 눌러 주세요.)'
+      ? '지금 ver2 내용 그대로 정식으로 바꿀까요?' + info + '\n\n· ver2에서 고친 설정과 기록을 모두 지킵니다.\n· 두 기록 모두 먼저 PC에 백업 파일로 저장합니다.\n· v1 기록은 지우지 않으며, 나중에 되돌릴 수 있습니다.'
       : 'ver2로 완전 교체할까요?' + info + '\n\n· v1 기록을 ver2로 복사합니다. ver2에서 시험한 기록은 지워집니다.\n· 두 기록 모두 먼저 PC에 백업 파일로 저장합니다.\n· v1 기록은 지우지 않으며, 나중에 되돌릴 수 있습니다.')) return;
     const day = getLocalTodayStr(); downloadJsonFile(old, 'v1_교체전백업_' + day); if (mine) { await new Promise(r => setTimeout(r, 800)); downloadJsonFile(mine, 'ver2_교체전백업_' + day); }
     if (!confirm('백업 파일이 다운로드 폴더에 저장되었는지 확인해 주세요.\n\n저장되었으면 [확인]을 눌러 교체를 시작합니다.')) return;
@@ -601,7 +613,7 @@ async function switchBack() {
   try { if (serverDataReady && (hasUnsaved() || saving)) await flushSaves(); await PraiseDB.switchTo1(); alert('v1로 되돌렸습니다. 통합앱과 포트폴리오가 열려 있으면 새로고침해 주세요.'); location.replace('../'); }
   catch (e) { alert('⚠️ 되돌리지 못했습니다: ' + e.message); }
 }
-$id('switch-card').addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if (b) (b.dataset.sw === 'go' ? switchToV2 : switchBack)(); });
+$id('switch-card').addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if (b) { if (b.dataset.sw === 'back') switchBack(); else switchToV2(b.dataset.sw === 'keep'); } });
 drawLive();
 if (typeof PraiseDB !== 'undefined' && PraiseDB.watchActive) PraiseDB.watchActive(async d => {
   const was = live; live = d.use === 'v2';
