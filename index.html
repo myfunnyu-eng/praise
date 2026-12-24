@@ -489,6 +489,7 @@
     .cl-ic { border:none; background:#f3effc; border-radius:8px; cursor:pointer; padding:4px 8px; font:inherit; }
     .cl-ic:disabled { opacity:.35; cursor:default; }
   </style>
+  <link rel="stylesheet" href="cards.css">
 </head>
 <body>
 
@@ -2579,21 +2580,21 @@
         const btnDisabledAttr = isReady ? 'style="width:100%; margin-top:2px; padding:8px; pointer-events:none;"' : 'disabled style="width:100%; margin-top:2px; padding:8px;"';
         
         card.innerHTML = `
-          <div class="clickable-card" style="width:100%; display:flex; flex-direction:column; gap:4px; height:100%;">
-            <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-              <span class="student-name" style="font-size:1.45rem; margin:0;">${nameBlock(st)}</span>
-              <div style="font-size:1.4rem; font-weight:900;">
-                 <span style="color:var(--primary);" title="오늘 칭찬">${stats.today.praise}</span>
-                 <span style="color:#cbd5e1; font-size:1.1rem; margin:0 4px;">/</span>
-                 <span style="color:var(--accent-red);" title="오늘 차감">${stats.today.red}</span>
-              </div>
+          <div class="sc sc-pass clickable-card">
+            <span class="student-name">${nameBlock(st)}</span>
+            <div class="sc-body">
+              <span style="color:var(--primary);" title="오늘 칭찬">${stats.today.praise}</span>
+              <span style="color:#cbd5e1; font-size:.8em; margin:0 3px;">/</span>
+              <span style="color:var(--accent-red);" title="오늘 차감">${stats.today.red}</span>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; width:100%; font-size:0.95rem; font-weight:800; color:#475569; padding-top:8px; margin-top:auto; border-top:1px dashed #cbd5e1;">
+            <div class="sc-gauge">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.95rem; font-weight:800; color:#475569;">
               <span title="보상 게이지">🎯 ${stats.gauge} / ${stats.target}</span>
               <span title="총 누적 점수">🏆 ${stats.net}</span>
             </div>
-          </div>
+            </div>
           <button class="btn-reward" ${btnDisabledAttr}>${btnText}</button>
+          </div>
         `;
         return card;
     }
@@ -2755,7 +2756,7 @@
         if (!st.homeworkCheck) st.homeworkCheck = {}; const card = document.createElement('div'); card.className = 'student-card';
         let btnsHtml = ''; (config.homeworkList || []).forEach((hw, index) => { const isChecked = st.homeworkCheck[index]; btnsHtml += '<button class="day-btn hw-btn-large ' + (isChecked ? 'checked' : '') + '" onclick="toggleHomework(' + st.id + ', ' + index + ')">숙제 ' + (index + 1) + '</button>'; });
         const earnedPraise = (config.homeworkList || []).filter((hw, i) => st.homeworkCheck[i]).length;
-        card.innerHTML = '<div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left: 6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="gap: 8px; margin-top: 6px;">' + btnsHtml + '</div>';
+        card.innerHTML = '<div class="sc sc-days sc-hw"><div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left: 6px;">🏆 ' + earnedPraise + '</span></div><div class="day-check-group" style="gap: 8px; margin-top: 6px;">' + btnsHtml + '</div></div>';
         grid.appendChild(card);
       });
     }
@@ -2804,7 +2805,7 @@
             boxesHtml += '<div class="box ' + filledClass + '"></div>'; 
         }
         if (count > 3) boxesHtml += '<b style="color:var(--primary); font-size:1.1rem; align-self:center;" title="점수는 하루 2점까지, 횟수는 계속 기록됩니다">+' + (count - 3) + '</b>';
-        card.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; width:100%; padding:0 4px;"><div class="student-name">' + nameBlock(st) + '</div></div><div class="progress-boxes" style="margin-top:6px;">' + boxesHtml + '</div><div style="width:100%; display:flex; justify-content:flex-end; margin-top:auto; padding-top:8px;"><button class="btn-minus" onclick="decreaseSpeechCount(' + st.id + '); event.stopPropagation();" title="발표 1회 취소">-1</button></div>';
+        card.innerHTML = '<div class="sc sc-speech"><div class="student-name">' + nameBlock(st) + '</div><div class="progress-boxes" style="margin-top:6px;">' + boxesHtml + '</div><div class="sc-foot"><button class="btn-minus" onclick="decreaseSpeechCount(' + st.id + '); event.stopPropagation();" title="발표 1회 취소">-1</button></div></div>';
         return card;
     }
 
@@ -3115,7 +3116,7 @@
         let daysBtnsHtml = days.map(d => { const isChecked = st.roleDailyCheck[d.key]; return '<span class="day-btn btn-large ' + (isChecked ? 'checked' : '') + '">' + d.label + '</span>'; }).join('');
         const earnedPraise = Object.values(st.roleDailyCheck).filter(Boolean).length;
         const roleText = '역할: ' + (st.assignedRole1 || '미배정');
-        card.innerHTML = '<div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div style="font-size:0.8rem; font-weight:bold; color:var(--text-muted); margin-top:2px;">' + roleText + '</div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div>';
+        card.innerHTML = '<div class="sc sc-days"><div class="student-name">' + nameBlock(st) + ' <span style="font-size:0.9rem; color:var(--accent-green); margin-left:6px;">🏆 ' + earnedPraise + '</span></div><div class="sc-body" style="font-size:0.8rem; font-weight:bold; color:var(--text-muted);">' + roleText + '</div><div class="day-check-group" style="margin-top:6px;">' + daysBtnsHtml + '</div></div>';
         grid.appendChild(card);
       });
     }
@@ -3126,7 +3127,7 @@
         const isSelected = selectedRecommendStudentIds.includes(st.id); const card = document.createElement('div'); card.className = 'student-card clickable-card ' + (isSelected ? 'selected-card' : '');
         card.onclick = () => { if (!config.activeMenus.role) { alert('메뉴가 잠겨있습니다.'); return; } if (isSelected) { selectedRecommendStudentIds = selectedRecommendStudentIds.filter(id => id !== st.id); } else { selectedRecommendStudentIds.push(st.id); } renderRoleRecommendTab(); };
         const r1 = st.assignedRole1 || '미배정';
-        card.innerHTML = '<div class="student-name">' + nameBlock(st) + '</div><div style="font-size:0.95rem; font-weight:800; color:#b45309; margin-top:6px;">👏 역할: ' + escapeHtml(r1) + ' ' + (isSelected ? '✔ 선택됨' : '') + '</div>';
+        card.innerHTML = '<div class="sc sc-pick"><div class="student-name">' + nameBlock(st) + '</div><div class="sc-body" style="font-size:0.9rem; font-weight:800; color:#b45309;">역할: ' + escapeHtml(r1) + (isSelected ? '<br>✔ 선택됨' : '') + '</div></div>';
         grid.appendChild(card);
       });
     }
@@ -3200,10 +3201,10 @@
       card.className = 'rb-card ' + board + (selected ? ' selected' : '') + (flashIds.includes(st.id) ? ' flash' : '');
       card.dataset.drop = board + '-card'; card.dataset.stid = st.id;
       card.onclick = () => reasonCardClick(board, st.id);
-      card.innerHTML = '<div class="rb-top"><span class="rb-name">' + nameBlock(st) + '</span><span class="rb-count">' + B.emoji + ' ' + todays.length + '</span></div>' +
+      card.innerHTML = '<div class="sc sc-rb"><div class="rb-top"><span class="rb-name">' + nameBlock(st) + '</span><span class="rb-count' + (todays.length ? '' : ' zero') + '">' + B.emoji + ' ' + todays.length + '</span></div>' +
         '<div class="rb-reasons">' + (todays.length ? todays.map(r => escapeHtml(r.reason)).join(', ') : '<span style="opacity:.6">' + B.none + '</span>') + '</div>' +
         '<div class="rb-actions"><span class="rb-sel">' + (selected ? '☑ 선택됨' : '☐ 선택') + '</span>' +
-        '<button class="btn-minus rb-minus" title="오늘 마지막 기록 취소" onclick="event.stopPropagation(); ' + (board === 'angel' ? 'decreaseAngelCount' : 'decreaseRedCardCount') + '(' + st.id + ')">-1</button></div>';
+        '<button class="btn-minus rb-minus" title="오늘 마지막 기록 취소" onclick="event.stopPropagation(); ' + (board === 'angel' ? 'decreaseAngelCount' : 'decreaseRedCardCount') + '(' + st.id + ')">-1</button></div></div>';
       return card;
     }
 
@@ -4086,16 +4087,16 @@
       input.onchange = () => { const f = input.files && input.files[0]; if (f) setStudentPhoto(stId, f); };
       input.click();
     }
-    // 사진은 작은 정사각형(128px)으로 줄여서 저장 (저장 용량을 아끼기 위해)
+    // 사진은 정사각형(256px)으로 줄여서 저장 (저장 용량을 아끼기 위해)
     function setStudentPhoto(stId, file) {
       const st = students.find(s => s.id === stId); if (!st) return;
       const url = URL.createObjectURL(file), img = new Image();
       img.onload = () => {
-        const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+        const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
         const side = Math.min(img.width, img.height), sx = (img.width - side) / 2, sy = (img.height - side) / 2;
         c.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, S, S);
         URL.revokeObjectURL(url);
-        st.photo = c.toDataURL('image/jpeg', 0.72);
+        const webp = c.toDataURL('image/webp', 0.82); st.photo = webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.8);
         markAsUnsaved(st.id); renderAll(); renderPhotoManager();
         showToast('📷 ' + st.name + ' 사진을 넣었습니다.');
       };

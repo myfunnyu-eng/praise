@@ -21,7 +21,8 @@ function navPaint(tab) {
   navLast[g] = navLast.now = tab;
   document.querySelectorAll('.nav-main').forEach(b => b.classList.toggle('active', b.dataset.g === g));
   const box = $id('subtabs'); box.style.display = NAV[g].length > 1 ? 'flex' : 'none';
-  box.innerHTML = NAV[g].map(t => '<button type="button" class="' + (t[0] === tab ? 'active' : '') + '" onclick="navOpen(\'' + t[0] + '\')">' + t[1] + '</button>').join('');
+  box.innerHTML = NAV[g].map(t => '<button type="button" class="' + (t[0] === tab ? 'active' : '') + '" onclick="navOpen(\'' + t[0] + '\')">' + icon(t[0]) + '<span>' + noEmoji(t[1]) + '</span></button>').join('');
+  craftNav(g);
 }
 
 /* ================= 2. 미션 (몇 개든 만들 수 있음) =================
@@ -55,7 +56,7 @@ function renderMissionTab() {
   fillSeatGrid(grid, st => {
     const card = document.createElement('div'), map = missionMap(st, m); card.className = 'student-card clickable-card';
     card.onclick = () => { toggleMission(st.id, m.id); renderMissionTab(); };
-    card.innerHTML = '<div class="student-name">' + nameBlock(st) + '</div><div class="day-check-group" style="margin-top:6px;">' + WEEK.map(d => '<span class="day-btn ' + (map[d[0]] ? 'checked' : '') + '">' + d[1] + '</span>').join('') + '</div>';
+    card.innerHTML = '<div class="sc sc-days"><div class="student-name">' + nameBlock(st) + '</div><div class="day-check-group" style="margin-top:6px;">' + WEEK.map(d => '<span class="day-btn ' + (map[d[0]] ? 'checked' : '') + '">' + d[1] + '</span>').join('') + '</div></div>';
     return card;
   }, false);
 }
@@ -404,7 +405,7 @@ function grownFriends(B) {
   return students.map(st => { const a = per(st, S.a), b = per(st, S.b); return [st, a === null || b === null ? 0 : b - a]; }).filter(x => x[1] >= 0.6).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => bareName(x[0].name)).sort((a, b) => a.localeCompare(b, 'ko'));
 }
 function classPraise(from, to) { return students.reduce((n, st) => n + inRange(st.missionHistory, from, to).length + inRange(st.angelReasons, from, to).length, 0); }
-function togetherText() { const t = getLocalTodayStr(), mon = getMondayStr(t); return '🤝 우리 반이 함께 모은 칭찬 · 오늘 <b>' + classPraise(t, t) + '개</b> · 이번 주 <b>' + classPraise(mon, t) + '개</b> · 올해 <b>' + classPraise('0', t).toLocaleString() + '개</b>'; }
+function togetherText() { const t = getLocalTodayStr(), mon = getMondayStr(t); return '우리 반이 함께 모은 칭찬 · 오늘 <b>' + classPraise(t, t) + '개</b> · 이번 주 <b>' + classPraise(mon, t) + '개</b> · 올해 <b>' + classPraise('0', t).toLocaleString() + '개</b>'; }
 function whoRow(x) { return '<div class="v2-look"><button type="button" class="v2-link" data-who="' + esc(x[0].id) + '">' + esc(x[0].name) + '</button><div>' + x[1] + '</div></div>'; }
 let statsKey = '';
 function renderStatsTab() {

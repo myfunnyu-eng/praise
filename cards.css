@@ -1,0 +1,57 @@
+/* 학생 카드: 사진을 크게, 이름은 작게. 카드 폭에 따라 가로형(사진 왼쪽)과 세로형(사진 위)으로 바뀜 */
+.sc { display: grid; width: 100%; height: 100%; gap: 4px 12px; align-content: start; align-items: center; text-align: left;
+  grid-template-columns: clamp(76px, 46cqw, 128px) minmax(0, 1fr); }
+.sc .student-name, .sc .rb-name, .sc .rb-top, .sc .rb-actions { display: contents !important; }
+.sc .av { grid-area: photo; width: 100% !important; height: auto !important; aspect-ratio: 1; margin: 0 !important; border-radius: 24%; font-size: clamp(38px, 25cqw, 68px) !important; line-height: 1;
+  border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--ring, #cfe0ea), 0 6px 12px -6px rgba(30, 60, 55, .35); align-self: start; }
+.sc .nm-box { grid-area: name; align-items: flex-start; align-self: end; line-height: 1.2; max-width: 100%; }
+.sc .nm-no { font-size: .8rem; font-weight: 700; }
+.sc .nm-nm { font-size: 1.15rem; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.sc .student-name > span:not(.nm-box):not(.av) { grid-area: score; margin: 0 !important; }
+.sc .day-check-group { grid-area: days; margin: 6px 0 0 !important; }
+.sc .sc-body { grid-area: body; min-width: 0; margin: 0 !important; }
+.sc .sc-foot { grid-area: foot; justify-self: end; align-self: end; }
+
+.sc-speech { grid-template-areas: "photo name" "photo body" "photo foot"; grid-template-rows: auto auto 1fr; }
+.sc-speech .progress-boxes { grid-area: body; margin: 2px 0 0 !important; gap: 5px; flex-wrap: wrap; }
+.sc-speech .box { width: clamp(15px, 8.5cqw, 24px) !important; height: clamp(15px, 8.5cqw, 24px) !important; }
+.sc-days { grid-template-areas: "photo name" "photo score" "photo body" "days days"; grid-template-rows: 1fr auto auto auto; }
+.sc-days .nm-box { align-self: end; }
+.sc-days .day-check-group { gap: 5px !important; flex-wrap: nowrap; }
+.sc-days .day-check-group .day-btn { flex: 1 1 0; min-width: 0; padding: 9px 0 !important; text-align: center; font-size: .95rem; }
+.sc-hw .day-check-group { flex-wrap: wrap; } .sc-hw .day-check-group .day-btn { flex: 1 1 70px; }
+.sc-pick { grid-template-areas: "photo name" "photo body"; grid-template-rows: 1fr 1fr; } .sc-pick .sc-body { align-self: start; }
+.sc-pass { grid-template-areas: "photo name" "photo body" "gauge gauge" "btn btn"; grid-template-rows: 1fr 1fr auto auto; }
+.sc-pass .sc-body { align-self: start; font-size: 1.35rem; font-weight: 800; }
+.sc-pass .sc-gauge { grid-area: gauge; margin-top: 6px; } .sc-pass .btn-reward { grid-area: btn; margin-top: 4px !important; }
+.sc-rb { grid-template-columns: clamp(76px, 46cqw, 118px) minmax(0, 1fr) auto; grid-template-areas: "photo name name" "photo why why" "photo sel minus"; grid-template-rows: auto 1fr auto; }
+.sc-rb .rb-count { grid-area: photo; align-self: start; justify-self: end; background: #fff; border-radius: 9px; padding: 1px 7px; margin: -5px -5px 0 0; box-shadow: 0 2px 5px rgba(35, 64, 58, .25); z-index: 1; font-size: 1.1rem !important; } .sc-rb .rb-count.zero { visibility: hidden; } .sc-rb .rb-reasons { grid-area: why; align-self: start; } .sc-rb .rb-sel { grid-area: sel; } .sc-rb .rb-minus { grid-area: minus; }
+
+.student-card { padding: 12px !important; }
+.ra-name .av { width: 64px !important; height: 64px !important; font-size: 36px !important; border-radius: 24%; margin-right: 8px; border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--ring, #cfe0ea); }
+.ra-name .nm-box { align-items: flex-start; } .ra-name .nm-no { font-size: .8rem; } .ra-name .nm-nm { font-size: 1.1rem; }
+.student-card > .student-name .av { width: 92px !important; height: 92px !important; font-size: 52px !important; border-radius: 24%; margin-right: 10px; border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--ring, #cfe0ea); }
+.photo-row .av { width: 64px !important; height: 64px !important; font-size: 36px; border-radius: 24%; }
+.pm-pick .av { display: flex; width: 88px; height: 88px; font-size: 50px; border-radius: 24%; margin: 0 auto 6px; }
+
+/* 태블릿 세로처럼 카드가 좁을 때: 사진이 위로 */
+@container (max-width: 164px) {
+  .sc { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; grid-template-rows: none; gap: 3px; }
+  .sc .av { width: min(100%, 104px) !important; font-size: min(46cqw, 56px) !important; }
+  .sc .nm-box { align-items: center; align-self: center; flex-direction: row; gap: 4px; flex-wrap: wrap; justify-content: center; } .sc .nm-nm { font-size: 1.02rem; text-align: center; } .sc .nm-no { font-size: .75rem; }
+  .sc-speech { grid-template-areas: "photo" "name" "body" "foot"; }
+  .sc-days { grid-template-areas: "photo" "name" "score" "body" "days"; } .sc-days .day-check-group { gap: 3px !important; } .sc-days .day-check-group .day-btn { font-size: .82rem; padding: 7px 0 !important; border-radius: 9px; border-width: 1.5px; }
+  .sc-pick { grid-template-areas: "photo" "name" "body"; }
+  .sc-pass { grid-template-areas: "photo" "name" "body" "gauge" "btn"; } .sc-pass .sc-body { font-size: 1.1rem; } .sc-pass .sc-gauge { width: 100%; font-size: .82rem; }
+  .sc-rb { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "photo photo" "name name" "why why" "sel minus"; justify-items: start; } .sc-rb .av { justify-self: center; } .sc-rb .nm-box { justify-content: flex-start; } .sc-rb .rb-minus { justify-self: end; }
+}
+#photo-manager { grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)) !important; }
+/* 폰처럼 아주 좁을 때 */
+@container (max-width: 100px) {
+  .sc-rb { grid-template-columns: minmax(0, 1fr); grid-template-areas: "photo" "name" "why" "minus"; } .sc-rb .rb-sel { display: none; } .sc-rb .rb-minus { padding: 4px 10px !important; }
+}
+@media (max-width: 620px) {
+  .student-card, .rb-card { padding: 7px !important; } .student-grid-5cols, .reason-grid { gap: 6px !important; }
+  .dnd-layout { grid-template-columns: minmax(0, 1fr); } .dnd-palette { position: static; flex-direction: row; flex-wrap: wrap; max-height: none; }
+  #coupon-student-grid { grid-template-columns: 1fr 1fr !important; } .student-card > .student-name .av { width: 72px !important; height: 72px !important; font-size: 40px !important; }
+}
