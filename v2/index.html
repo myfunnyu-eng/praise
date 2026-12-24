@@ -1718,10 +1718,14 @@
       list.forEach(fn => { try { fn(); } catch (e) { console.error('화면 그리기 오류 (' + fn.name + '):', e); } });
     }
 
+    // 오늘 화면에서 고친 아침활동은 그날만 쓰고, 설정의 요일별 아침활동은 건드리지 않음 (activeMenus.morningToday = {date, text})
+    function morningPlan(day) { return (config.morningMissions && config.morningMissions[day]) || ''; }
+    function morningOf(day) { const t = (config.activeMenus || {}).morningToday; return t && t.text && t.date === getLocalTodayStr() && day === getTodayKey() ? t.text : morningPlan(day); }
+
     function renderGuideTab() {
       document.getElementById('guide-together').innerHTML = togetherText();
       const todayKey = getTodayKey();
-      const defaultMorning = config.morningMissions[todayKey] || '자율 활동';
+      const defaultMorning = morningOf(todayKey) || '자율 활동';
       document.getElementById('guide-morning').value = defaultMorning;
       
       // 숙제 제출 스위치가 켜져 있거나, 오늘 원다이어리에서 숙제를 가져왔으면 보여 줌
@@ -1852,8 +1856,10 @@
 
     function saveGuide() {
       const todayKey = getTodayKey();
-      config.morningMissions[todayKey] = document.getElementById('guide-morning').value;
       if(!config.activeMenus) config.activeMenus = {};
+      const morningText = document.getElementById('guide-morning').value.trim();
+      if (morningText && morningText !== (morningPlan(todayKey) || '자율 활동')) config.activeMenus.morningToday = { date: getLocalTodayStr(), text: morningText };
+      else { delete config.activeMenus.morningToday; document.getElementById('guide-morning').value = morningPlan(todayKey) || '자율 활동'; } // 비우면 설정의 아침활동으로 돌아감
       config.activeMenus.guideEvents = stripSnackLine(document.getElementById('guide-events').value).split('\n').filter(l => l.indexOf(DIARY_EV_PREFIX) !== 0).join('\n');
       // 아침활동 제목이 바뀌어도 오늘 기록과 어긋나지 않도록 동기화
       syncAllTodayMissionHistory();

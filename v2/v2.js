@@ -38,7 +38,7 @@ function missionDefaults() { return [{ id: 'morning', name: '아침 활동', ico
 function missionList() { return Array.isArray(config.missions) ? config.missions : missionDefaults(); }
 function missionMap(st, m) { return (OLD_MISSION[m.id] ? st[OLD_MISSION[m.id][0]] : (st.missionCheck || {})[m.id]) || {}; }
 function missionCat(m) { return OLD_MISSION[m.id] ? OLD_MISSION[m.id][1] : 'mid:' + m.id; }
-function missionTitle(m, day) { return m.id === 'morning' ? ((config.morningMissions || {})[day] || '아침활동') : m.id === 'zerowaste' ? '잔반 없는 날 달성' : m.name; }
+function missionTitle(m, day) { return m.id === 'morning' ? (morningOf(day) || '아침활동') : m.id === 'zerowaste' ? '잔반 없는 날 달성' : m.name; }
 function toggleMission(stId, mId) {
   const st = students.find(s => s.id === stId), m = missionList().find(x => x.id === mId), day = getTodayKey(); if (!st || !m) return;
   if (!config.activeMenus[m.id]) { alert('이 미션은 지금 꺼져 있어요. [설정 → 제어판]에서 켤 수 있습니다.'); return; }
