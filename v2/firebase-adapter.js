@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  // ver2 는 저장 공간이 따로. 지금 쓰는 칭찬밭(classroom/main)은 readMain 에서 읽기만 함
+  // 기록은 classroom/v2 에 저장. 2026-12-26에 닫은 v1 의 기록(classroom/main)은 건드리지 않음
   var ROOT = 'v2';
 
   var SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
@@ -606,33 +606,6 @@
     });
   }
 
-  // 지금 쓰는 칭찬밭의 기록을 읽기만 함 (쓰기 없음)
-  function readMain() {
-    return ready.then(async function () {
-      var S = fb.store, r = await withTimeout(Promise.all([S.getDocsFromServer(S.collection(fb.db, 'classroom', 'main', 'records')), S.getDocFromServer(S.doc(fb.db, 'classroom', 'main', 'settings', 'timer'))]));
-      var g = groupDocs(r[0].docs);
-      if (!g.items || !g.items.has('config')) throw new Error('지금 쓰는 칭찬밭의 기록을 읽지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
-      return { app: 'praise-oreum', format: 1, exportedAt: new Date().toISOString(), students: studentsFrom(g.items), config: JSON.parse(g.items.get('config').text), timer: pickTimer(r[1].exists() ? r[1].data() : {}), log: [] };
-    });
-  }
-
-  // v1 → ver2 완전 교체. 기록·모둠·명부 연결을 모두 옮긴 뒤 맨 마지막에 표시(classroom/active)를 바꾸므로, 중간에 끊기면 v1 이 그대로 정식임
-  async function switchTo2(copy) {
-    await ready; var S = fb.store, ref = function (n) { return S.doc(fb.db, 'classroom', n); }, get = function (n) { return withTimeout(S.getDocFromServer(ref(n))); };
-    if (copy) await importAll(await readMain());
-    // 모둠·명부 연결: 복사할 때는 v1 것으로, ver2 내용을 그대로 쓸 때는 ver2에 아직 없는 것만 v1에서 가져옴
-    if (copy || !(await get('groups-v2')).exists()) { var g = await get('groups'); await withTimeout(S.setDoc(ref('groups-v2'), { groups: g.exists() ? g.data().groups || [] : [], updatedAt: Date.now() })); }
-    if (copy || !(await get('rosterLink-v2')).exists()) { var l = await get('rosterLink'); await withTimeout(S.setDoc(ref('rosterLink-v2'), l.exists() ? l.data() : { state: 'open' })); }
-    var n = (await exportAll()).students.length; if (!n) throw new Error('ver2에 학생이 없습니다.');
-    var a = (await get('active')), old = a.exists() ? a.data() : {};
-    await withTimeout(S.setDoc(ref('active'), { use: 'v2', at: Date.now(), copiedAt: copy ? Date.now() : old.copiedAt || Date.now() }));
-    return n;
-  }
-  async function switchTo1() {
-    await ready; var r = fb.store.doc(fb.db, 'classroom', 'active'), s = await withTimeout(fb.store.getDocFromServer(r));
-    await withTimeout(fb.store.setDoc(r, { use: 'v1', at: Date.now(), copiedAt: (s.exists() && s.data().copiedAt) || 0 }));
-  }
-
   /* ---------- 학년도 보관함: 한 학년도 전체(exportAll 내용)를 classroom/archive/years/<이름>/parts 에 나눠 저장 ---------- */
   function archiveName(label) {
     var name = String(label || '').trim().replace(/[\/\\.#$\[\]]/g, '-').slice(0, 40);
@@ -700,15 +673,11 @@
   }
 
   var api = window.PraiseDB = {
-    userEmail: '', ready: ready, merge3: merge3, same: same, onRemote: null, exportAll: exportAll, checkFile: checkFile, importAll: importAll, readMain: readMain, newClassFile: newClassFile, archiveSave: archiveSave, archiveList: archiveList, archiveRead: archiveRead,
+    userEmail: '', ready: ready, merge3: merge3, same: same, onRemote: null, exportAll: exportAll, checkFile: checkFile, importAll: importAll, newClassFile: newClassFile, archiveSave: archiveSave, archiveList: archiveList, archiveRead: archiveRead,
     signOut: function () { return fb.authApi.signOut(fb.auth); },
     // 모둠: classroom/groups 한 문서에 따로 저장 (다른 앱 — 스마트 수업 포트폴리오 — 이 가져다 씀)
     readGroups: function () { return withTimeout(fb.store.getDoc(fb.store.doc(fb.db, 'classroom', 'groups-v2'))).then(function (s) { return s.exists() ? s : withTimeout(fb.store.getDoc(fb.store.doc(fb.db, 'classroom', 'groups'))); }).then(function (s) { return s.exists() ? (s.data().groups || []) : []; }); },
     saveGroups: function (groups) { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'groups-v2'), { groups: groups, updatedAt: Date.now() })); },
-    // 어느 칭찬밭이 정식인지: classroom/active { use: 'v2' }. 없으면 v1. ver2 설정의 [완전 교체] 버튼만 바꿈
-    readActive: function () { return ready.then(function () { return withTimeout(fb.store.getDocFromServer(fb.store.doc(fb.db, 'classroom', 'active'))); }).then(function (s) { return s.exists() ? s.data() : {}; }); },
-    watchActive: function (cb) { ready.then(function () { fb.store.onSnapshot(fb.store.doc(fb.db, 'classroom', 'active'), { includeMetadataChanges: true }, function (s) { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) cb(s.exists() ? s.data() : {}); }, function (e) { console.warn('전환 상태 확인:', e); }); }); },
-    switchTo2: switchTo2, switchTo1: switchTo1,
     // 명부 연결(통합앱): classroom/rosterLink 한 문서. state = open(평소) | waiting(학년도 마감, 새 명부 기다림) | incoming(통합앱이 새 명부를 보냄)
     readLink: function () { return ready.then(function () { return withTimeout(fb.store.getDocFromServer(fb.store.doc(fb.db, 'classroom', 'rosterLink-v2'))); }).then(function (s) { return s.exists() ? s.data() : null; }); },
     saveLink: function (obj) { return ready.then(function () { return withTimeout(fb.store.setDoc(fb.store.doc(fb.db, 'classroom', 'rosterLink-v2'), obj)); }); }

@@ -71,7 +71,7 @@ service cloud.firestore {
 
 ## 3단계. `firebase-config.js`에 내 설정값 넣기
 
-1. GitHub의 `내아이디/praise` 저장소에서 `firebase-config.js` 파일을 누르고, 오른쪽 위 **연필(✏️) 아이콘**을 눌러요.
+1. GitHub의 `내아이디/praise` 저장소에서 `v2` 폴더의 `firebase-config.js` 파일을 누르고, 오른쪽 위 **연필(✏️) 아이콘**을 눌러요.
 2. 6개 값을 2-4에서 복사한 **내 값으로 모두 바꿔요.** 따옴표(`"`)와 쉼표는 그대로 둬요.
    ```js
    window.FIREBASE_CONFIG = {
@@ -121,10 +121,11 @@ service cloud.firestore {
 
 | 파일 | 역할 |
 |---|---|
-| index.html | 수업 화면 전체 (칭찬, 타이머, 설정 등) |
-| data.html | 데이터 관리 (백업, 가져오기) |
-| firebase-adapter.js | Firebase 저장·불러오기·실시간 동기화 |
-| firebase-config.js | Firebase 연결 정보 (공개용 웹 설정, 비밀 아님) ← 이 파일만 내 값으로 고쳐요 |
+| index.html, data.html | `v2` 폴더의 앱으로 넘겨 주는 화면 |
+| v2/index.html, v2/v2.js | 수업 화면 전체 (칭찬, 타이머, 설정 등) |
+| v2/data.html | 데이터 관리 (백업, 가져오기) |
+| v2/firebase-adapter.js | Firebase 저장·불러오기·실시간 동기화 |
+| v2/firebase-config.js | Firebase 연결 정보 (공개용 웹 설정, 비밀 아님) ← 이 파일만 내 값으로 고쳐요 |
 | manifest.json, icon-*.png | 바탕화면 바로가기(PWA) |
 
 - 학생 데이터와 백업 파일(.json)은 저장소에 올리지 마세요. 자료는 Firebase에만 저장돼요.

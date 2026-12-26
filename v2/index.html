@@ -541,7 +541,6 @@
       <button class="nav-main" data-g="tools" onclick="navGo('tools')"><span class="ic" data-ic="tools"></span><span>도구</span></button>
       <button class="nav-main" data-g="setup" onclick="navGo('setup')"><span class="ic" data-ic="setup"></span><span>설정</span></button>
     </div>
-    <span class="v2-badge" title="지금 쓰는 칭찬밭과 저장 공간이 따로인 시험판입니다">ver2 시험판</span>
   </nav>
 
   <div class="container">
@@ -919,12 +918,10 @@
              <button class="btn-action" style="background-color: #6c9bd1; color:#fff;" onclick="installShortcut()"><i class="fa-solid fa-desktop"></i> 바탕화면에 바로가기 만들기</button>
              <button class="btn-action" style="background-color: #8bcfa3; color:#fff;" onclick="window.open('data.html', '_blank')"><i class="fa-solid fa-database"></i> 데이터 관리 (백업·복원)</button>
              <button class="btn-action" style="background-color: #8b7bd8; color:#fff;" onclick="openYearVault()"><i class="fa-solid fa-box-archive"></i> 학년도 보관함 (새 학년도 시작)</button>
-             <button class="btn-action" style="background-color: #6a4ce2; color:#fff;" id="btn-import-main" onclick="importFromMain()"><i class="fa-solid fa-file-import"></i> 지금 쓰는 칭찬밭 기록 가져오기</button>
              <button class="btn-action" id="btn-close-year" style="background-color: #5b4bb7; color:#fff;" onclick="closeSchoolYear()" title="학년도 전체를 보관함과 PC 파일로 백업하고, 통합앱이 새 명부를 보낼 때까지 기다립니다"><i class="fa-solid fa-lock"></i> 학년도 마감</button>
              <button class="btn-action" style="background-color: var(--accent-red);" onclick="resetAllData()"><i class="fa-solid fa-trash-can"></i> 전체 데이터 초기화</button>
          </div>
       </div>
-      <div class="v2-card" id="switch-card" style="margin-bottom:16px;"></div>
       <div class="settings-card">
         <div class="form-group"><label>🔒 관리자 비밀번호 설정 (초기값: 1234)</label><input type="password" id="setting-admin-pwd" value="1234" style="max-width: 200px;"></div>
         
@@ -1650,7 +1647,7 @@
       if (data && data.students && data.students.length === 0) {
           serverDataReady = false;
           setSaveStatus('off');
-          setTimeout(importFromMain, 100); // ver2 를 처음 열었을 때: 지금 쓰는 칭찬밭 기록을 복사할지 물어봄
+          alert("저장된 학생 데이터가 없습니다. 저장을 멈췄습니다.\n주소 끝에 data.html 을 붙인 [데이터 관리] 화면에서 백업을 복원하거나 새 학급을 시작한 뒤 새로고침해 주세요.");
       }
       
       try {
