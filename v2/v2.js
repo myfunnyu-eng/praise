@@ -323,7 +323,7 @@ function renderSheet() {
   }).join('') + '</div>' : '<div class="v2-none">이 기간에는 셀프체크 기록이 적어요.</div>';
   const hw = homeworkCum(B, st, from, to), ms = monthsIn(from, to).filter(m => B.days.some(d => d.slice(0, 7) === m)), ml = ms.map(m => Number(m.slice(5)) + '월');
   const angel = countBy(inRange(st.angelReasons, from, to).map(r => r.reason)), reds = countBy(inRange(st.redCardReasons, from, to).map(r => r.reason));
-  let h = '<div class="v2-head"><h2>' + avatarHtml(st) + esc(mine ? bareName(st.name) + '의 기록' : st.name) + '</h2><div class="v2-row">' + PERIODS.map(p => '<button type="button" class="v2-chip ' + (p[0] === sheet.period ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>').join('') + '<button type="button" class="v2-chip" data-x="1">닫기 ✕</button></div></div>';
+  let h = '<div class="v2-head"><h2>' + avatarHtml(st) + esc(mine ? bareName(st.name) + '의 기록' : st.name) + '</h2><div class="v2-row">' + PERIODS.map(p => '<button type="button" class="v2-chip ' + (p[0] === sheet.period ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>').join('') + (mine ? '' : '<button type="button" class="v2-chip" onclick="printParentSheet()">🖨️ 학부모 상담용 인쇄</button>') + '<button type="button" class="v2-chip" data-x="1">닫기 ✕</button></div></div>';
   if (mine) { const pl = plantOf(getStudentStats(st)); h += '<div class="v2-hero"><button type="button" class="v2-plant" data-plant="1" aria-label="내 식물 누르기">' + pl[0] + '</button><div><b class="v2-hero-name">' + pl[1] + '</b><div>' + sheetMessage(B, st) + '</div></div></div>'; } else h += teacherSummary(B, st, from, to);
   h += '<div class="v2-two"><div class="v2-card"><h3>얼마나 꾸준히 했을까?</h3><div class="v2-sub">' + (mine ? '해야 할 때 한 비율이에요. 점선은 우리 반 평균이에요.' : '반에서 확인한 날 가운데 체크한 비율 (결석한 날 제외)') + '</div>' + bars + '</div>' +
     '<div class="v2-card"><h3>숙제 체크가 쌓인 모습</h3>' + lineChart(Object.assign(hw, { unit: '개', name: who, title: '숙제 체크 누적' })) + '</div></div>';
@@ -347,6 +347,57 @@ function teacherSummary(B, st, from, to) {
   }
   L.push('🏆 점수 합계 ' + s.net + '점 · 보상 게이지 ' + s.gauge + '/' + s.target);
   return '<div class="v2-msg">' + L.join('<br>') + '</div>';
+}
+
+/* ================= 5-2. 학부모 상담용 한 장 인쇄 ================= */
+/** 한 학생 = A4 한 장. 다른 학생 이름이나 기록 메모는 넣지 않음. o: {period, avg, care, note} */
+function parentPage(B, st, o) {
+  const P = periodOf(B, o.period), from = P[0], to = P[1], nm = bareName(st.name), c = changesOf(B, st), pc = v => v === null ? '-' : v + '%';
+  const areas = B.areas.map(a => ({ l: areaLabel(a), x: doneOf(B, st, [a], from, to), c: o.avg ? classRate(B, [a], from, to) : null })).filter(r => r.x.t >= 3).map(r => Object.assign(r, { p: pctOf(r.x) })).sort((a, b) => b.p - a.p).slice(0, 6);
+  const praise = praiseItems(B, st, from, to).slice(0, 6), total = praiseItems(B, st, from, to).reduce((n, x) => n + x[1], 0), angel = countBy(inRange(st.angelReasons, from, to).map(r => r.reason)).slice(0, 5), reds = countBy(inRange(st.redCardReasons, from, to).map(r => r.reason)).slice(0, 4);
+  const good = [], care = [], grew = c.up || [];
+  areas.filter(r => r.p >= 80).slice(0, 2).forEach(r => good.push('<b>' + esc(r.l) + '</b>' + josa(r.l, '을', '를') + ' 꾸준히 실천합니다. (해야 할 ' + r.x.t + '번 가운데 ' + r.x.n + '번)'));
+  if (angel.length) good.push('<b>' + esc(angel[0][0]) + '</b>' + josa(angel[0][0], '으로', '로') + ' 천사 칭찬을 ' + angel[0][1] + '번 받았습니다.');
+  const sp = speechSum(st, from, to); if (sp >= 5) good.push('수업 시간에 <b>' + sp + '번</b> 발표하며 자기 생각을 나누었습니다.');
+  grew.slice(0, 2).forEach(x => good.push('최근 4주 동안 <b>' + esc(x.label) + '</b> 실천이 ' + x.from + '%에서 ' + x.to + '%로 늘었습니다.'));
+  (c.redDown || []).slice(0, 1).forEach(x => { if (o.care) good.push('<b>' + esc(x.label) + '</b> 레드카드가 ' + x.from + '번에서 ' + x.to + '번으로 줄었습니다.'); });
+  if (!good.length && total) good.push('이 기간에 칭찬을 모두 <b>' + total + '번</b> 모았습니다.');
+  if (o.care) {
+    (c.down || []).slice(0, 3).forEach(x => care.push('최근 4주 동안 <b>' + esc(x.label) + '</b> 실천이 ' + x.from + '%에서 ' + x.to + '%로 줄었습니다.'));
+    reds.forEach(x => care.push('레드카드 · ' + esc(x[0]) + ' ' + x[1] + '번'));
+    if (!care.length) care.push('따로 살펴볼 점이 없습니다.');
+  }
+  const ms = monthsIn(from, to).filter(m => B.days.some(d => d.slice(0, 7) === m)).map(m => [Number(m.slice(5)) + '월', pctOf(doneOf(B, st, B.areas, m + '-01', m + '-31'))]);
+  const list = l => '<ul>' + l.map(x => '<li>' + x + '</li>').join('') + '</ul>', none = '<p class="none">이 기간에는 기록이 적습니다.</p>', D = s => Number(s.slice(5, 7)) + '월 ' + Number(s.slice(8)) + '일';
+  const first = B.days.find(d => d >= from && d >= (B.first.get(st.id) || '')) || from, last = B.days.filter(d => d <= to).pop() || to;
+  return '<section class="page"><header><div><h1>' + esc(nm) + ' 학생 학교생활</h1><p>' + first.slice(0, 4) + '년 ' + D(first) + ' ~ ' + (last.slice(0, 4) !== first.slice(0, 4) ? last.slice(0, 4) + '년 ' : '') + D(last) + ' 학급 기록</p></div><div class="sum">모은 칭찬<b>' + total + '번</b></div></header>' +
+    '<h2>잘하고 있는 점</h2>' + (good.length ? list(good) : none) +
+    '<div class="two"><div><h2>꾸준히 실천한 정도</h2>' + (areas.length ? '<table class="bars">' + areas.map(r => '<tr><th>' + esc(r.l) + '</th><td><div class="bar"><i style="width:' + r.p + '%"></i>' + (r.c !== null ? '<s style="left:' + r.c + '%"></s>' : '') + '</div></td><td class="n">' + pc(r.p) + '</td></tr>').join('') + '</table><p class="cap">해야 할 때 실천한 비율 (결석한 날 제외)' + (o.avg ? ' · 세로선은 우리 반 평균' : '') + '</p>' : none) + '</div>' +
+    '<div><h2>칭찬을 모은 곳</h2>' + (praise.length ? '<table class="cnt">' + praise.map(x => '<tr><th>' + esc(x[0]) + '</th><td>' + x[1] + '번</td></tr>').join('') + '</table>' : none) + (angel.length ? '<p class="cap">천사 칭찬 · ' + angel.map(x => esc(x[0]) + ' ' + x[1] + '번').join(', ') + '</p>' : '') + '</div></div>' +
+    '<h2>달마다 실천한 비율</h2>' + (ms.length ? '<div class="months">' + ms.map(m => '<div><span>' + pc(m[1]) + '</span><i style="height:' + Math.round((m[1] || 0) * 0.2) + 'mm"></i><em>' + m[0] + '</em></div>').join('') + '</div>' : none) +
+    (o.care ? '<h2>함께 살펴볼 점</h2>' + list(care) : '') +
+    '<h2>선생님 이야기</h2><div class="note">' + (o.note ? esc(o.note).replace(/\n/g, '<br>') : '') + '</div><h2 class="mh">상담 메모</h2><div class="memo"></div></section>';
+}
+const PARENT_CSS = '@page{size:A4 portrait;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:"Malgun Gothic",sans-serif;color:#23324a;background:#e8edf3;font-size:11pt;line-height:1.55;word-break:keep-all}' +
+  '#bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #c8d2de;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:14px}#bar label{display:flex;gap:6px;align-items:center}#bar textarea{flex:1 1 100%;height:58px;font:inherit;padding:8px;border:1px solid #c8d2de;border-radius:8px}#bar select,#bar button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #c8d2de;background:#fff}#bar button{background:#257de0;color:#fff;border-color:#257de0;font-weight:700;margin-left:auto;cursor:pointer}' +
+  '.page{background:#fff;width:210mm;height:297mm;margin:16px auto;padding:14mm;display:flex;flex-direction:column;overflow:hidden}.page>*{flex:none}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5pt solid #257de0;padding-bottom:3mm}h1{margin:0;font-size:20pt;line-height:1.3}header p{margin:1mm 0 0;color:#5b6b82;font-size:10pt}.sum{text-align:right;font-size:10pt;color:#5b6b82;white-space:nowrap}.sum b{display:block;font-size:18pt;color:#257de0;line-height:1.2}' +
+  'h2{font-size:12.5pt;margin:5mm 0 1.5mm}ul{margin:0;padding-left:5mm}.two{display:grid;grid-template-columns:1.25fr 1fr;gap:9mm}table{width:100%;border-collapse:collapse}th{font-weight:400;text-align:left;padding:1mm 2mm 1mm 0;white-space:nowrap}.bars td{width:100%}.bars .n,.cnt td{width:auto;text-align:right;font-weight:700;padding-left:3mm;white-space:nowrap}.cnt tr{border-bottom:.5pt solid #dbe2ea}.bar{position:relative;height:4mm;background:#e6ecf3;border-radius:2mm}.bar i{display:block;height:100%;background:#257de0;border-radius:2mm}.bar s{position:absolute;top:-1mm;bottom:-1mm;width:1.2pt;background:#23324a}.cap{margin:1.5mm 0 0;font-size:9pt;color:#5b6b82}.none{margin:0;color:#5b6b82}' +
+  '.months{display:flex;gap:4mm;align-items:flex-end}.months div{flex:1;max-width:18mm;text-align:center;font-size:9pt}.months span,.months em{display:block;font-style:normal}.months i{display:block;background:#7fb4ee;border-radius:1mm 1mm 0 0;min-height:.5mm}.note{min-height:16mm;border:.75pt solid #c8d2de;border-radius:2mm;padding:2.5mm 3.5mm}.page>.memo{flex:1 1 14mm;min-height:14mm;border:.75pt solid #c8d2de;border-radius:2mm;background:repeating-linear-gradient(#fff 0 7.6mm,#dbe2ea 7.6mm 7.8mm)}' +
+  '@media print{body{background:#fff}#bar{display:none}.page{width:auto;height:268mm;margin:0;padding:0;break-after:page}.page:last-child{break-after:auto}}';
+function printParentSheet() {
+  const st = sheet && students.find(s => s.id === sheet.id); if (!st) return;
+  const w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있습니다. 주소창 오른쪽에서 팝업을 허용한 뒤 다시 눌러 주세요.'); return; }
+  const B = buildStats(), key = sheet.period;
+  w.document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>' + esc(bareName(st.name)) + ' 상담 자료</title><style>' + PARENT_CSS + '</style></head><body><div id="bar"><select id="period">' + PERIODS.map(p => '<option value="' + p[0] + '"' + (p[0] === key ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select><label><input type="checkbox" id="care"> 살펴볼 점 넣기 (줄어든 실천·레드카드)</label><label><input type="checkbox" id="avg"> 반 평균 보이기</label><label><input type="checkbox" id="all"> 반 전체 (학생마다 한 장)</label><button id="go">인쇄</button><textarea id="note" maxlength="300" placeholder="선생님 이야기를 적으면 종이에 함께 나와요 (비워 두면 손으로 쓸 칸이 남아요)"></textarea></div><main id="out"></main></body></html>');
+  w.document.close();
+  const g = id => w.document.getElementById(id), draw = () => {
+    const all = g('all').checked; g('note').style.display = all ? 'none' : ''; // 반 전체일 때 한 학생 글이 모두에게 찍히지 않게
+    const o = { period: g('period').value, care: g('care').checked, avg: g('avg').checked, note: all ? '' : g('note').value.trim() };
+    g('out').innerHTML = (all ? students : [st]).map(s => parentPage(B, s, o)).join('');
+    // 넘치면 상담 메모 칸을 빼고, 그래도 넘치면 글자를 조금 줄여 꼭 한 장에
+    w.document.querySelectorAll('.page').forEach(p => { const over = () => p.scrollHeight > p.clientHeight + 1; if (over()) p.querySelectorAll('.mh,.memo').forEach(x => x.remove()); if (over()) p.style.fontSize = '10pt'; if (over()) p.style.fontSize = '9pt'; });
+  };
+  ['period', 'care', 'avg', 'all'].forEach(id => { g(id).onchange = draw; }); g('note').oninput = draw; g('go').onclick = () => w.print(); draw(); w.focus();
 }
 
 /* ================= 6. 기록 찾기 · 지우기 ================= */
