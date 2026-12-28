@@ -96,3 +96,5 @@ span.av { background: linear-gradient(160deg, #f0f5f2, #dfeae5); } .nm-no { colo
 @media (max-width: 620px) { #tab-guide .guide-box:has(#guide-events) { height: 320px; } }
 body.bg-img .section-header, body.bg-img .sub-nav { box-shadow: var(--lift); } body.bg-img #subtabs { display: flex; width: fit-content; max-width: 100%; padding: 6px; } body.bg-img #subtabs button.active::before { background: var(--tone); box-shadow: none; } body.bg-img .tab-content .sub-nav { padding-bottom: 0; border-bottom: 0; }
 body.bg-img .tab-content .v2-link, body.bg-img #tab-stats div:not(.v2-card, .v2-card *) > .v2-sub, body.bg-img #tab-seat > div[style*="color: #a3958c"], body.bg-img #tab-control div[style^="color: #a3958c"] { background: rgba(255, 255, 255, .92); border-radius: 12px; padding: 10px 14px !important; box-shadow: var(--lift); color: #41564f !important; }
+/* 통계: 날짜별 조회 */
+.day-n { color: #a9b8b2; font-size: 1.1rem; } .day-n.on { color: #2f6b4a; } .day-n.red { color: #c5435a; } .day-t { color: #5d716b; font-size: .85rem; } .day-top { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; padding: 10px 14px; background: #fff8df; border-radius: 12px; }

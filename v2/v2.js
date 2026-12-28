@@ -428,7 +428,7 @@ function deleteRecord(kind, stId, id) {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rk]'); if (b) deleteRecord(b.dataset.rk, b.dataset.rs, b.dataset.ri); });
 
 /* ================= 7. 선생님 통계 ================= */
-const SV = { view: 'look', period: 'recent', sort: 'no', desc: false, q: '', kind: '', sid: '', from: '', to: '' };
+const SV = { view: 'look', day: '', period: 'recent', sort: 'no', desc: false, q: '', kind: '', sid: '', from: '', to: '' };
 function lookList(B) {
   const S = twoSpans(B, 20), out = { care: [], good: [], note: '' }, ten = B.days.slice(-10), t0 = ten[0] || B.today;
   const got = students.filter(st => inRange(st.angelReasons, t0, B.today).length);
@@ -462,7 +462,7 @@ function renderStatsTab() {
   const key = SV.view + SV.period; playCharts($id('st-body'), key !== statsKey); statsKey = key; // 다른 기기의 저장으로 다시 그릴 때는 움직임 없이
 }
 function drawStats() {
-  const views = [['look', '👀 오늘 살펴볼 학생'], ['table', '📋 학생별 표'], ['flow', '📈 우리 반 흐름'], ['find', '🔍 기록 찾기']];
+  const views = [['look', '👀 오늘 살펴볼 학생'], ['day', '📅 날짜별 조회'], ['table', '📋 학생별 표'], ['flow', '📈 우리 반 흐름'], ['find', '🔍 기록 찾기']];
   $id('st-nav').innerHTML = views.map(v => '<button type="button" class="' + (v[0] === SV.view ? 'active' : '') + '" data-v="' + v[0] + '">' + v[1] + '</button>').join('');
   const B = buildStats(), box = $id('st-body'), P = periodOf(B, SV.period);
   const periods = '<div class="v2-row" style="margin-bottom:12px;">' + PERIODS.map(p => '<button type="button" class="v2-chip ' + (p[0] === SV.period ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>';
@@ -471,6 +471,8 @@ function drawStats() {
     box.innerHTML = '<div class="v2-msg">' + togetherText() + '<br>🌱 지난주보다 자란 친구 · ' + (g.length ? '<b>' + g.map(esc).join(', ') + '</b>' : '이번에는 크게 달라진 친구가 없습니다.') + '</div>' +
       '<div class="v2-two"><div class="v2-card"><h3>👀 살펴볼 학생</h3><div class="v2-sub">최근 4주(20수업일)를 그 앞 4주와 견주었습니다. 이름을 누르면 자세히 봅니다.</div>' + (L.note ? '<div class="v2-none">' + L.note + '</div>' : '') + (L.care.map(whoRow).join('') || '<div class="v2-none">눈에 띄게 달라진 학생이 없습니다.</div>') + '</div>' +
       '<div class="v2-card"><h3>👏 칭찬해 줄 학생</h3><div class="v2-sub">스스로 좋아진 점을 짚어 말해 주기 좋은 학생입니다.</div>' + (L.good.map(whoRow).join('') || '<div class="v2-none">아직 두드러진 변화가 없습니다.</div>') + '</div></div>';
+  } else if (SV.view === 'day') {
+    box.innerHTML = dayView(B);
   } else if (SV.view === 'table') {
     const rows = students.map((st, i) => { const r = a => pctOf(doneOf(B, st, a, P[0], P[1])); return { st: st, no: i, hw: r(['hw']), ms: r(missionAreas(B)), role: r(['role']), speech: speechSum(st, P[0], P[1]), angel: inRange(st.angelReasons, P[0], P[1]).length, red: inRange(st.redCardReasons, P[0], P[1]).length }; });
     const val = r => r[SV.sort] === null ? -1 : r[SV.sort]; rows.sort((a, b) => (SV.desc ? val(b) - val(a) : val(a) - val(b)) || a.no - b.no);
@@ -495,6 +497,29 @@ function drawStats() {
       '<input class="v2-in" type="date" data-f="from" value="' + SV.from + '" aria-label="시작 날짜"> ~ <input class="v2-in" type="date" data-f="to" value="' + SV.to + '" aria-label="끝 날짜"></div></div><div class="v2-card" id="find-list"></div>';
     renderFind();
   }
+}
+/** 날짜 하나를 골라 학생마다 '그날 / 그날까지 누적'을 봄 */
+function recordedDays() { const d = new Set(); students.forEach(st => [st.missionHistory, st.angelReasons, st.redCardReasons].forEach(l => (l || []).forEach(r => { if (r.date) d.add(r.date); }))); return Array.from(d).sort(); }
+function dayView(B) {
+  const all = recordedDays(), d = SV.day || (all.indexOf(B.today) >= 0 ? B.today : all.filter(x => x < B.today).pop() || B.today), prev = all.filter(x => x < d).pop(), next = all.find(x => x > d);
+  const go = (day, t) => '<button type="button" class="v2-chip" ' + (day ? 'data-day="' + day + '"' : 'disabled style="opacity:.4;"') + '>' + t + '</button>', name = Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일 ' + '일월화수목금토'[dayOfWeek(d)] + '요일';
+  const areas = ['role', 'morning', 'hw', 'zerowaste', 'free'], upto = l => (l || []).filter(r => r.date && r.date <= d), on = l => l.filter(r => r.date === d).length;
+  const rows = students.map(st => {
+    const m = upto(st.missionHistory), a = upto(st.angelReasons), r = upto(st.redCardReasons), o = { st: st, speech: [speechSum(st, d, d), speechSum(st, '0', d)], angel: [on(a), a.length], red: [on(r), r.length], praise: [on(m) + on(a), m.length + a.length] };
+    areas.forEach(k => { const l = m.filter(h => areaOf(h) === k); o[k] = [on(l), l.length]; }); return o;
+  });
+  const cols = [['speech', '발표'], ['role', '1인 1역'], ['morning', '아침 활동'], ['hw', '숙제'], ['zerowaste', '잔반 ZERO'], ['free', '자율 미션'], ['angel', '천사 칭찬'], ['red', '레드카드'], ['praise', '총 칭찬']], sum = k => rows.reduce((n, r) => n + r[k][0], 0);
+  const free = Array.from(new Set([].concat(...students.map(st => (st.missionHistory || []).filter(h => h.date === d && areaOf(h) === 'free').map(h => h.title))))).filter(Boolean);
+  const by = {}; rows.forEach(r => { if (r.praise[0]) (by[r.praise[0]] = by[r.praise[0]] || []).push(r.st.name); }); let rank = 1, top = ''; // 동점은 같은 순위
+  Object.keys(by).map(Number).sort((a, b) => b - a).forEach(n => { if (rank <= 3) top += '<div>' + ['🥇', '🥈', '🥉'][rank - 1] + ' <b>' + esc(by[n].slice(0, 5).join(', ')) + '</b>' + (by[n].length > 5 ? ' 외 ' + (by[n].length - 5) + '명' : '') + ' (' + n + '점)</div>'; rank += by[n].length; });
+  const cell = (k, v) => '<td><b class="day-n' + (v[0] ? (k === 'red' ? ' red' : ' on') : '') + '">' + v[0] + '</b><span class="day-t"> / ' + v[1] + '</span></td>', rec = allRecords(students).filter(r => r.date === d && (r.kind === 'angel' || r.kind === 'red'));
+  return '<div class="v2-card"><div class="v2-row">' + go(prev, '◀ 앞 기록일') + '<input class="v2-in" type="date" id="day-pick" value="' + d + '" max="' + B.today + '" aria-label="조회할 날짜">' + go(next, '다음 기록일 ▶') + go(d === B.today ? '' : B.today, '오늘') + '<b style="font-size:1.25rem; margin-left:6px;">' + name + '</b></div>' +
+    (sum('praise') + sum('red') ? '<div class="day-top">' + top + '</div>' : '<div class="v2-none">이날은 기록이 없습니다.</div>') + (free.length ? '<div class="v2-sub" style="margin:6px 0 0;">이날의 자율 미션: ' + free.map(esc).join(', ') + '</div>' : '') + '</div>' +
+    '<div class="v2-card" style="overflow:auto; max-height:72vh; padding-top:0;"><table class="v2-table"><thead><tr><th>이름</th>' + cols.map(x => '<th>' + x[1] + '</th>').join('') + '<th>그날 점수<br><small>칭찬 − 레드</small></th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td><button type="button" class="v2-link" data-who="' + esc(r.st.id) + '">' + esc(r.st.name) + '</button></td>' + cols.map(x => cell(x[0], r[x[0]])).join('') + '<td><b>' + (r.praise[0] - r.red[0]) + '</b></td></tr>').join('') +
+    '<tr style="font-weight:900; background:#f7fbff;"><td>반 합계</td>' + cols.map(x => '<td>' + sum(x[0]) + '</td>').join('') + '<td>' + (sum('praise') - sum('red')) + '</td></tr></tbody></table></div>' +
+    '<div class="v2-sub">칸의 숫자는 <b>그날 / 그날까지 누적</b>입니다. 발표는 실제 횟수라 총 칭찬(하루 2점까지)과 다를 수 있습니다.</div>' +
+    (rec.length ? '<div class="v2-card"><h3>이날의 천사 칭찬 · 레드카드</h3>' + recordRows(rec, 200) + '</div>' : '');
 }
 function renderFind() {
   const q = SV.q.trim().toLowerCase(), l = allRecords(students).filter(r => (!SV.sid || String(r.st.id) === SV.sid) && (!SV.kind || r.kind === SV.kind) && (!SV.from || r.date >= SV.from) && (!SV.to || r.date <= SV.to) && (!q || (r.title + ' ' + (r.note || '') + ' ' + r.cat + ' ' + r.st.name).toLowerCase().indexOf(q) >= 0));
@@ -654,5 +679,7 @@ $id('st-body').addEventListener('click', e => {
   else if (b.dataset.p) { SV.period = b.dataset.p; renderStatsTab(); }
   else if (b.dataset.s) { if (SV.sort === b.dataset.s) SV.desc = !SV.desc; else { SV.sort = b.dataset.s; SV.desc = b.dataset.s !== 'no'; } renderStatsTab(); }
 });
+$id('st-body').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { SV.day = b.dataset.day; renderStatsTab(); } });
+$id('st-body').addEventListener('change', e => { if (e.target.id !== 'day-pick') return; const v = e.target.value; if (!v) SV.day = ''; else if (v >= '2020') SV.day = v > getLocalTodayStr() ? getLocalTodayStr() : v; else return; renderStatsTab(); });
 $id('st-body').addEventListener('input', e => { const f = e.target.dataset.f; if (f) { SV[f] = e.target.value; renderFind(); } });
 $id('sheet-card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) closeSheet(); else if (b.dataset.plant) cheerPlant(b); else if (b.dataset.p) { sheet.period = b.dataset.p; renderSheet(); } });
