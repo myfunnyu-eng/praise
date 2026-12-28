@@ -1,4 +1,4 @@
-/* 칭찬밭 ver2: 메뉴 · 미션 · 통계 · 학생이 보는 통계 · 쿠폰 셀프 발급
+/* 칭찬밭 ver2: 메뉴 · 미션 · 통계 · 학생이 보는 통계 · 쿠폰
  * index.html 의 students, config 와 저장 함수(markAsUnsaved 등)를 함께 씁니다. */
 'use strict';
 const $id = id => document.getElementById(id), esc = v => escapeHtml(v);
@@ -68,7 +68,7 @@ function renderMissionManager() {
     '<input class="v2-in" data-name="' + esc(m.id) + '" value="' + esc(m.name) + '" maxlength="20" style="flex:1 1 160px;" aria-label="미션 이름">' +
     '<button type="button" class="v2-del" data-del="' + esc(m.id) + '">목록에서 빼기</button></div>').join('') +
     '<div class="v2-mrow" style="border:0;"><button type="button" class="btn-action" data-add="1">+ 미션 추가</button><span class="v2-sub" style="margin:0;">요일별 아침 활동 내용은 [설정]에서 고칩니다. 목록에서 빼도 지난 기록과 점수는 남습니다.</span></div>';
-  $id('self-switches').innerHTML = [['selfStats', '학생이 [나의 기록] 보기'], ['selfRed', '나의 기록에 레드카드 항목도 보이기'], ['selfCoupon', '쿠폰을 학생이 직접 고르기']].map(x => '<div class="v2-mrow">' + sw(x[0], selfOn(x[0])) + '<b>' + x[1] + '</b></div>').join('');
+  $id('self-switches').innerHTML = [['selfStats', '학생이 [나의 기록] 보기'], ['selfRed', '나의 기록에 레드카드 항목도 보이기']].map(x => '<div class="v2-mrow">' + sw(x[0], selfOn(x[0])) + '<b>' + x[1] + '</b></div>').join('');
 }
 function selfOn(k) { return config.activeMenus[k] !== false; } // 기본값: 켜짐
 function missionManagerClick(e) {
@@ -275,7 +275,7 @@ function burst(x, y, icons, n) {
 /** 다음 쿠폰까지 모은 만큼 자라는 식물 */
 function plantOf(s) {
   const k = s.target ? s.gauge / s.target : 0, left = Math.max(0, s.target - s.gauge);
-  if (k >= 1) return ['🍎', '열매가 열렸어요! 쿠폰을 고를 수 있어요']; const t = ' (쿠폰까지 ' + left + '점)';
+  if (k >= 1) return ['🍎', '열매가 열렸어요! 쿠폰을 받을 수 있어요']; const t = ' (쿠폰까지 ' + left + '점)';
   return k >= 0.75 ? ['🌻', '활짝 피었어요!' + t] : k >= 0.5 ? ['🌷', '꽃봉오리가 나왔어요!' + t] : k >= 0.25 ? ['🌿', '쑥쑥 자라는 중!' + t] : ['🌱', '새싹이 돋았어요!' + t];
 }
 const CHEER = ['오늘도 한 걸음 자랐어요!', '꾸준함이 가장 큰 힘이에요!', '작은 실천이 쌓이고 있어요!', '물을 줘서 고마워요! 💧', '내일도 만나요!'];
@@ -502,8 +502,8 @@ function renderFind() {
   $id('find-list').innerHTML = '<h3>' + l.length.toLocaleString() + '건</h3>' + (l.length && !SV.sid ? '<div class="v2-sub">많은 순서: ' + who.map(x => esc(x[0]) + ' ' + x[1]).join(', ') + '</div>' : '') + recordRows(l, 200);
 }
 
-/* ================= 8. 셀프체크 창 · 쿠폰 고르기 ================= */
-let couponPick = -1, couponBusy = 0;
+/* ================= 8. 셀프체크 창 · 쿠폰 ================= */
+let couponBusy = 0;
 function couponsLeft(st) { const s = getStudentStats(st); return s.target > 0 ? Math.floor(s.gauge / s.target) : 0; }
 function renderOnePassModalContent() {
   const st = students.find(s => s.id === currentOnePassStudentId); if (!st) return;
@@ -528,22 +528,16 @@ function renderOnePassModalContent() {
     renderOnePassModalContent();
   };
   migrateCoupons(st);
-  const cp = st.coupons, s = getStudentStats(st), left = couponsLeft(st), names = (config.coupons || []).filter(Boolean);
+  const cp = st.coupons, s = getStudentStats(st), left = couponsLeft(st);
   $id('onepass-coupon-summary').textContent = '(받은 쿠폰 ' + cp.summary.issued + '개 · 쓴 쿠폰 ' + cp.summary.used + '개)';
   let c = '';
-  if (left > 0 && selfOn('selfCoupon') && names.length) {
-    if (couponPick >= names.length) couponPick = -1;
-    c = '<div class="v2-pick"><b>🎉 목표 달성! 쿠폰을 하나 골라요</b><div class="v2-sub" style="margin:4px 0 0;">' + (couponPick >= 0 ? '이 쿠폰으로 할까요? 받으면 바꿀 수 없어요.' : (left > 1 ? '모두 ' + left + '번 고를 수 있어요. 한 번에 하나씩!' : '여러 쿠폰 가운데 딱 하나만 고를 수 있어요.')) + '</div>' +
-      (couponPick >= 0 ? '<button type="button" class="go" data-get="1">✅ 「' + esc(names[couponPick]) + '」 받기</button><button type="button" data-ck="-1">다시 고르기</button>' : names.map((n, i) => '<button type="button" data-ck="' + i + '">🎟️ ' + esc(n) + '</button>').join('')) + '</div>';
-  } else if (left > 0) c = '<div class="v2-pick"><b>🎉 목표 달성!</b><div class="v2-sub" style="margin:4px 0 0;">선생님께 말씀드리고 보상을 받아요.</div></div>';
+  if (left > 0) c = '<div class="v2-pick"><b>🎉 목표 달성!</b><div class="v2-sub" style="margin:4px 0 0;">선생님께 말씀드리면 쿠폰을 받을 수 있어요.</div></div>';
   else c = '<div class="v2-gauge-plant">' + plantOf(s)[0] + '</div><div class="v2-sub">다음 쿠폰까지 <b>' + Math.max(0, s.target - s.gauge) + '점</b> 남았어요. (' + s.gauge + '/' + s.target + ')</div><span class="v2-meter" style="width:100%; display:block; height:12px; margin-bottom:10px;"><i style="width:' + Math.min(100, 100 * s.gauge / s.target) + '%"></i></span>';
   c += cp.list.length ? cp.list.map(k => '<div class="onepass-item" style="padding:10px 14px;"><div><b>' + esc(k.name) + '</b><div class="v2-sub" style="margin:0;">' + esc(k.date) + '에 받음</div></div><button class="btn-action" style="background-color:var(--accent-red); padding:8px 16px;" data-use="' + esc(k.id) + '">사용</button></div>').join('') : '<div class="v2-none">가지고 있는 쿠폰이 없어요.</div>';
   const box = $id('onepass-coupon-list'); box.innerHTML = c;
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.ck !== undefined) couponPick = Number(b.dataset.ck);
-    else if (b.dataset.get) { takeCoupon(st, names[couponPick]); return; }
-    else if (b.dataset.use) { const k = cp.list.find(x => String(x.id) === b.dataset.use); if (k) useCoupon(st, k); }
+    if (b.dataset.use) { const k = cp.list.find(x => String(x.id) === b.dataset.use); if (k) useCoupon(st, k); }
     renderOnePassModalContent();
   };
 }
@@ -555,11 +549,11 @@ function takeCoupon(st, name) {
   const no = (st.drawCountUsed || 0) + 1, used = st.coupons.list.concat(st.coupons.history || []).some(x => x.id === 700000000000 + no), id = used ? Date.now() : 700000000000 + no, today = getLocalTodayStr();
   st.drawCountUsed = no; st.coupons.summary.issued += 1;
   st.coupons.list.push({ id: id, name: name, date: today, self: true });
-  (st.coupons.history = st.coupons.history || []).push({ id: id, at: Date.now(), name: name, date: today, action: '셀프 발급' });
-  couponPick = -1; markAsUnsaved(st.id); flushSaves(); renderAll();
+  (st.coupons.history = st.coupons.history || []).push({ id: id, at: Date.now(), name: name, date: today, action: '게이지 발급' });
+  markAsUnsaved(st.id); flushSaves(); renderAll();
   if (currentOnePassStudentId === st.id) renderOnePassModalContent();
   burst(innerWidth / 2, innerHeight / 3, ['🎉', '🎊', '🎟️', '⭐', '🌸'], 34);
-  showToast('🎟️ 「' + name + '」 쿠폰을 받았어요!');
+  showToast('🎟️ 「' + name + '」 쿠폰을 발급했습니다.');
 }
 function useCoupon(st, k) {
   if (!confirm('[' + st.name + '] 「' + k.name + '」 쿠폰을 지금 사용할까요?')) return;
@@ -568,7 +562,7 @@ function useCoupon(st, k) {
   markAsUnsaved(st.id); renderAll();
 }
 function cancelCoupon(st, k) {
-  if (!confirm('[' + st.name + '] 「' + k.name + '」 발급을 취소할까요?' + (k.self ? '\n게이지를 돌려주어 다시 고를 수 있습니다.' : ''))) return;
+  if (!confirm('[' + st.name + '] 「' + k.name + '」 발급을 취소할까요?' + (k.self ? '\n게이지를 돌려주어 다시 발급할 수 있습니다.' : ''))) return;
   st.coupons.list = st.coupons.list.filter(x => x !== k); st.coupons.summary.issued = Math.max(0, st.coupons.summary.issued - 1);
   if (k.self) st.drawCountUsed = Math.max(0, (st.drawCountUsed || 0) - 1);
   (st.coupons.history = st.coupons.history || []).push({ id: Date.now(), name: k.name, date: getLocalTodayStr(), action: '발급 취소' });
@@ -581,7 +575,7 @@ function renderCouponTab() {
   students.forEach(st => {
     migrateCoupons(st); const cp = st.coupons, s = getStudentStats(st), left = couponsLeft(st), el = document.createElement('div'); el.className = 'student-card' + (left ? ' card-ready' : ''); el.style.alignItems = 'stretch';
     const num = (f, v, t) => '<label class="v2-sub" style="margin:0; flex:1;">' + t + '<input class="v2-in" type="number" data-n="' + f + '" value="' + v + '" style="width:100%; padding:6px;"></label>';
-    el.innerHTML = '<div class="student-name" style="font-size:1.3rem;">' + nameBlock(st) + '</div><div class="v2-sub" style="margin:0; text-align:center;">🎯 게이지 <b>' + s.gauge + '/' + s.target + '</b>' + (left ? ' · 고를 수 있는 쿠폰 <b>' + left + '장</b>' : '') + '<br>점수 합계 ' + s.net + ' · 받음 ' + cp.summary.issued + ' · 씀 ' + cp.summary.used + '</div>' +
+    el.innerHTML = '<div class="student-name" style="font-size:1.3rem;">' + nameBlock(st) + '</div><div class="v2-sub" style="margin:0; text-align:center;">🎯 게이지 <b>' + s.gauge + '/' + s.target + '</b>' + (left ? ' · 줄 수 있는 쿠폰 <b>' + left + '장</b>' : '') + '<br>점수 합계 ' + s.net + ' · 받음 ' + cp.summary.issued + ' · 씀 ' + cp.summary.used + '</div>' +
       '<div class="v2-row"><select class="v2-in" style="flex:1; width:0;">' + opts + '</select></div><div class="v2-row"><button type="button" class="v2-chip" style="flex:1; padding:8px;" data-a="gauge"' + (left ? '' : ' disabled') + '>게이지로 발급</button><button type="button" class="v2-chip" style="flex:1; padding:8px;" data-a="gift">그냥 주기</button></div>' +
       cp.list.map(k => '<div style="background:#f7fbff; border-radius:10px; padding:8px;"><b>' + esc(k.name) + '</b> <span class="v2-sub">' + esc(k.date) + '</span><div class="v2-row" style="margin-top:4px;"><button type="button" class="v2-del" data-use="' + esc(k.id) + '">사용</button><button type="button" class="v2-del" data-cancel="' + esc(k.id) + '">발급 취소</button></div></div>').join('') +
       '<details class="v2-more"><summary>점수 고치기</summary><div class="v2-row">' + num('pt', st.accumulatedPoints || 0, '더하거나 뺄 점수') + num('dr', st.drawCountUsed || 0, '보상 받은 횟수') + '</div></details>';
