@@ -6,7 +6,7 @@ const $id = id => document.getElementById(id), esc = v => escapeHtml(v);
 /* ================= 1. 메뉴: 오늘 / 체크 / 칭찬·지도 / 통계 / 도구 / 설정 ================= */
 const NAV = {
   today: [['guide', '☀️ 오늘의 안내']],
-  check: [['onepass', '✅ 셀프체크'], ['missions', '🎯 미션'], ['homework', '📝 숙제'], ['role', '🧹 1인 1역'], ['checklist', '📋 체크리스트']],
+  check: [['onepass', '✅ 셀프체크'], ['missions', '🎯 미션'], ['homework', '📝 숙제'], ['role', '🧹 1인 1역'], ['rolepick', '🎲 1인 1역 선택'], ['checklist', '📋 체크리스트']],
   praise: [['speech', '📢 발표 칭찬'], ['angel', '😇 천사 칭찬'], ['redcard', '🚨 레드카드']],
   stats: [['stats', '📊 통계', 1]],
   tools: [['timer', '⏱️ 타이머'], ['seat', '🪑 자리 바꾸기'], ['coupon', '🎟️ 쿠폰·보상', 1]],
@@ -14,8 +14,15 @@ const NAV = {
 };
 const navLast = {};
 function navGo(group) { const l = NAV[group], t = l.find(x => x[0] === navLast[group]) || l[0]; navOpen(t[0]); }
-function navOpen(tab) { const t = [].concat(...Object.values(NAV)).find(x => x[0] === tab); if (t && t[2]) requestAdminTab(tab); else switchTab(tab); }
+// '1인 1역 선택'은 1인 1역 화면 안의 배정 칸을 바로 여는 메뉴
+const pickingRole = () => $id('role-sub-assign').style.display === 'block';
+function navOpen(tab) {
+  if (tab === 'rolepick') { switchRoleSubTab('assign'); switchTab('role'); return; }
+  if (tab === 'role' && pickingRole()) switchRoleSubTab('check');
+  const t = [].concat(...Object.values(NAV)).find(x => x[0] === tab); if (t && t[2]) requestAdminTab(tab); else switchTab(tab);
+}
 function navPaint(tab) {
+  if (tab === 'role' && pickingRole()) tab = 'rolepick';
   const g = Object.keys(NAV).find(k => NAV[k].some(t => t[0] === tab)) || 'today';
   if (navLast.now !== tab) window.scrollTo(0, 0);
   navLast[g] = navLast.now = tab;

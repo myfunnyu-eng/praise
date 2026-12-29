@@ -2655,6 +2655,7 @@
     function switchRoleSubTab(subName) {
       document.querySelectorAll('#tab-role .sub-nav button').forEach(b => b.classList.remove('active')); document.getElementById('subnav-' + subName).classList.add('active');
       document.getElementById('role-sub-check').style.display = subName === 'check' ? 'block' : 'none'; document.getElementById('role-sub-recommend').style.display = subName === 'recommend' ? 'block' : 'none'; document.getElementById('role-sub-assign').style.display = subName === 'assign' ? 'block' : 'none'; document.getElementById('role-sub-history').style.display = subName === 'history' ? 'block' : 'none'; if (subName === 'history') renderRoleHistoryTab();
+      if (document.getElementById('tab-role').classList.contains('active')) navPaint('role'); // 위쪽 메뉴의 [1인 1역 선택] 표시 맞추기
     }
 
     // 1인1역 배정: 왼쪽 역할 이름표를 끌어 선택(확정)·희망 칸에 놓기. 선택 칸의 역할이 최종 역할(원패스 창에 표시)
