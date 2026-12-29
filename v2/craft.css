@@ -106,3 +106,8 @@ body.bg-img .tab-content .v2-link, body.bg-img #tab-stats div:not(.v2-card, .v2-
 .tab-content .sub-nav.sub-nav button.active { background: #fff; color: var(--deep); font-weight: 800 !important; box-shadow: 0 2px 6px rgba(35, 64, 58, .22); } .tab-content .sub-nav.sub-nav button.active::before { content: '✓ '; font-weight: 800; }
 @media (max-width: 620px) { #subtabs#subtabs { gap: 5px; } #subtabs#subtabs button { padding: 7px 9px; font-size: .9rem; } .tab-content .sub-nav.sub-nav button { padding: 7px 10px; font-size: .9rem; } }
 nav.tab-bar { overflow-x: clip; } /* 맨 끝 메뉴의 능선이 화면 밖으로 나가지 않게 */
+/* 설정: 학생 명단 표를 글자 수에 맞는 폭으로 */
+#stu-table { table-layout: fixed; width: 500px; max-width: 100%; } div:has(> #stu-table) { width: fit-content; max-width: 100%; }
+#stu-table th:nth-child(1) { width: 40px; } #stu-table th:nth-child(2), #stu-table th:nth-child(4) { width: 62px; } #stu-table th:nth-child(3) { width: 76px; } #stu-table th:nth-child(6) { width: 70px; } #stu-table th:nth-child(7) { width: 44px; }
+#stu-table input, #stu-table select { text-align: center; text-align-last: center; padding: 7px 4px; }
+@media (max-width: 620px) { #stu-table th:nth-child(1) { width: 30px; } #stu-table th:nth-child(2), #stu-table th:nth-child(4) { width: 48px; } #stu-table th:nth-child(3) { width: 60px; } #stu-table th:nth-child(6) { width: 58px; } #stu-table th:nth-child(7) { width: 34px; } }
