@@ -98,3 +98,11 @@ body.bg-img .section-header, body.bg-img .sub-nav { box-shadow: var(--lift); } b
 body.bg-img .tab-content .v2-link, body.bg-img #tab-stats div:not(.v2-card, .v2-card *) > .v2-sub, body.bg-img #tab-seat > div[style*="color: #a3958c"], body.bg-img #tab-control div[style^="color: #a3958c"] { background: rgba(255, 255, 255, .92); border-radius: 12px; padding: 10px 14px !important; box-shadow: var(--lift); color: #41564f !important; }
 /* 통계: 날짜별 조회 */
 .day-n { color: #a9b8b2; font-size: 1.1rem; } .day-n.on { color: #2f6b4a; } .day-n.red { color: #c5435a; } .day-t { color: #5d716b; font-size: .85rem; } .day-top { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; padding: 10px 14px; background: #fff8df; border-radius: 12px; }
+/* 하위 메뉴: 묶음마다 색을 주고, 고른 메뉴는 진한 색으로 채움 (1단계 = 떨어진 버튼, 2단계 = 한 줄로 이어진 띠) */
+#subtabs#subtabs { gap: 8px; } #subtabs#subtabs button { color: var(--deep); background: #fff; border: 1.5px solid var(--tone); font-size: 1.04rem; padding: 9px 16px; } #subtabs#subtabs button:hover { background: var(--tone); }
+#subtabs#subtabs button.active { color: #fff; background: none; border-color: transparent; } #subtabs#subtabs button.active::before { inset: -1.5px; background: var(--deep); box-shadow: 0 5px 12px -5px var(--deep); }
+#subtabs button.active .f { fill: rgba(255, 255, 255, .28); } #subtabs button.active .s, #subtabs button.active .p { fill: var(--deep); }
+.tab-content .sub-nav.sub-nav { display: flex; width: fit-content; max-width: 100%; gap: 4px; padding: 5px; border: 0; border-radius: 14px; background: var(--tone); box-shadow: none; } .tab-content .sub-nav.sub-nav button { border-radius: 10px; color: var(--deep); font-size: 1rem; padding: 8px 16px; background: none; } .tab-content .sub-nav.sub-nav button:hover { background: rgba(255, 255, 255, .5); }
+.tab-content .sub-nav.sub-nav button.active { background: #fff; color: var(--deep); font-weight: 800 !important; box-shadow: 0 2px 6px rgba(35, 64, 58, .22); } .tab-content .sub-nav.sub-nav button.active::before { content: '✓ '; font-weight: 800; }
+@media (max-width: 620px) { #subtabs#subtabs { gap: 5px; } #subtabs#subtabs button { padding: 7px 9px; font-size: .9rem; } .tab-content .sub-nav.sub-nav button { padding: 7px 10px; font-size: .9rem; } }
+nav.tab-bar { overflow-x: clip; } /* 맨 끝 메뉴의 능선이 화면 밖으로 나가지 않게 */
