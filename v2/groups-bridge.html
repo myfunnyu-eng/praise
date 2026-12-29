@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><title>칭찬밭 모둠 전달</title></head><body>
+<!-- 스마트 수업 포트폴리오의 [칭찬밭에서 가져오기]가 보이지 않는 틀로 여는 페이지.
+     이 브라우저에 남아 있는 칭찬밭 로그인으로 모둠만 읽어, 같은 주소(origin)의 부모 창에만 전달합니다. 저장은 하지 않습니다. -->
+<script src="firebase-config.js"></script>
+<script type="module">
+const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const send = m => { if (window.parent !== window) window.parent.postMessage({ type: 'praise-groups', ...m }, location.origin); };
+try {
+  const [A, U, S] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+  const app = A.initializeApp(window.FIREBASE_CONFIG), auth = U.getAuth(app);
+  await auth.authStateReady();
+  if (!auth.currentUser) send({ status: 'login' });
+  else {
+    const db = S.getFirestore(app);
+    let s = await S.getDoc(S.doc(db, 'classroom', 'groups-v2'));
+    if (!s.exists()) s = await S.getDoc(S.doc(db, 'classroom', 'groups'));
+    send({ status: 'ok', groups: s.exists() ? (s.data().groups || []) : [] });
+  }
+} catch (e) { send({ status: 'error', code: String((e && (e.code || e.message)) || e) }); }
+</script></body></html>
