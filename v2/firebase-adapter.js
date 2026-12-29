@@ -65,6 +65,7 @@
       seatLayout: c.seatLayout || { cols: 6, rows: 5, map: {} },
       seatHistory: Array.isArray(c.seatHistory) ? c.seatHistory : [],
       checklists: Array.isArray(c.checklists) ? c.checklists : [],
+      summit: c.summit && typeof c.summit === 'object' && !Array.isArray(c.summit) ? c.summit : undefined, // 우리 반 정상회담
       themeBgColor: String(c.themeBgColor || '#f1f5f9'),
       themeBgImage: String(c.themeBgImage || ''),
       onePassSeatSync: c.onePassSeatSync === undefined ? true : String(c.onePassSeatSync) === 'true'

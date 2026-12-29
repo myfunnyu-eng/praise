@@ -5,7 +5,7 @@ const $id = id => document.getElementById(id), esc = v => escapeHtml(v);
 
 /* ================= 1. 메뉴: 오늘 / 체크 / 칭찬·지도 / 통계 / 도구 / 설정 ================= */
 const NAV = {
-  today: [['guide', '☀️ 오늘의 안내']],
+  today: [['guide', '☀️ 오늘의 안내'], ['summit', '⛰️ 우리 반 정상회담']],
   check: [['onepass', '✅ 셀프체크'], ['missions', '🎯 미션'], ['homework', '📝 숙제'], ['role', '🧹 1인 1역'], ['rolepick', '🎲 1인 1역 선택'], ['checklist', '📋 체크리스트']],
   praise: [['speech', '📢 발표 칭찬'], ['angel', '😇 천사 칭찬'], ['redcard', '🚨 레드카드']],
   stats: [['stats', '📊 통계', 1]],
@@ -670,7 +670,7 @@ async function applyIncomingRoster(link) {
     const file = await PraiseDB.exportAll(), t = Date.now();
     file.students = link.students.filter(s => s && String(s.name || '').trim()).sort((a, b) => (Number(a.no) || 0) - (Number(b.no) || 0)).map((s, i) => ({ id: t + i, name: String(s.name).trim(), gender: s.gender || '', grade: String(s.grade || ''), cls: String(s.cls || ''), num: String(s.no || ''), speechCount: 0, roleDailyCheck: {}, morningDailyCheck: {}, angelCount: 0, coupons: {}, assignedRole1: '', assignedRole2: '', initialBoardLevel: 0, zeroWasteDailyCheck: {}, angelReasons: [], drawCountUsed: 0, homeworkCheck: {}, auto1DailyCheck: {}, auto2DailyCheck: {}, redCardCount: 0, redCardReasons: [], accumulatedPoints: 0, missionHistory: [], totalPraise: 0, totalRed: 0, rewardGauge: 0 }));
     file.log = [];
-    const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; c.checklists = []; if (c.activeMenus) c.activeMenus.guideEvents = '';
+    const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; c.checklists = []; delete c.summit; if (c.activeMenus) c.activeMenus.guideEvents = '';
     await PraiseDB.importAll(file);
     await PraiseDB.saveLink({ state: 'open', closedLabel: link.closedLabel || '', closedAt: link.closedAt || 0, sentAt: link.sentAt || 0, appliedAt: Date.now(), year: link.year || '' });
     alert('✅ 통합앱에서 보낸 새 명부(' + file.students.length + '명)로 새 학년도를 시작했습니다.\n이제부터 통합앱에서 명부를 고치면 칭찬밭에도 바로 반영됩니다.');

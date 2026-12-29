@@ -491,6 +491,7 @@
   <link rel="stylesheet" href="../cards.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="craft.css">
+  <link rel="stylesheet" href="summit.css">
 </head>
 <body>
 
@@ -587,6 +588,9 @@
     </div>
 
     <!-- 제어판 (관리자용) -->
+    <!-- 우리 반 정상회담 (summit.js 가 채움) -->
+    <div id="tab-summit" class="tab-content"></div>
+
     <div id="tab-control" class="tab-content">
       <div class="section-header"><div class="section-title"><i class="fa-solid fa-sliders"></i> 미션 제어판</div></div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom: 20px;">
@@ -1715,6 +1719,7 @@
       // 다른 기기 변경으로 다시 그릴 때, 선생님이 고치고 있는 설정 칸은 덮어쓰지 않음
       if (!(remote && settingsDirty)) list.push(renderSettingsTab);
       list.push(renderGuideTab);
+      if (window.Summit) list.push(Summit.render);
       if (document.getElementById('tab-seat').classList.contains('active')) list.push(renderSeatNotice);
       list.forEach(fn => { try { fn(); } catch (e) { console.error('화면 그리기 오류 (' + fn.name + '):', e); } });
     }
@@ -1892,6 +1897,7 @@
       if (tabName === 'coupon') renderCouponTab(); // 💡 탭 이동 시 쿠폰 내역 리프레시
       if (tabName === 'timer') tmRefreshSettings();
       if (tabName === 'checklist') clBuildSelect();
+      if (tabName === 'summit') Summit.opened();
     }
 
     // 자리바꾸기 로직
@@ -3095,7 +3101,7 @@
       const file = await PraiseDB.exportAll();
       file.students.forEach(st => { Object.keys(st).forEach(k => { if (['id', 'name', 'gender'].includes(k)) return; delete st[k]; }); });
       file.log = [];
-      const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; c.checklists = []; if (c.activeMenus) c.activeMenus.guideEvents = '';
+      const c = file.config || {}; c.seatLayout = { cols: (c.seatLayout && c.seatLayout.cols) || 6, rows: (c.seatLayout && c.seatLayout.rows) || 5, map: {} }; c.seatHistory = []; c.checklists = []; delete c.summit; if (c.activeMenus) c.activeMenus.guideEvents = '';
       await PraiseDB.importAll(file);
       alert('✅ 「' + r.label + '」을 보관하고 새 학년도를 시작했습니다.\n설정 탭의 학생 명단을 새 학생들로 바꿔 주세요. (명단 전체 비우기 → 엑셀 붙여넣기 → 설정 저장)');
       reloadApp();
@@ -4387,6 +4393,7 @@ var TM_BOARD_CSS = `
 </script>
 <script src="craft.js"></script>
 <script src="v2.js"></script>
+<script src="summit.js"></script>
 <script src="../guide-fit.js"></script>
 </body>
 </html>
