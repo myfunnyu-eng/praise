@@ -1441,7 +1441,7 @@
       if (renderFrame) return;
       renderFrame = requestAnimationFrame(() => {
         renderFrame = null; renderPending = false;
-        renderAll({ remote: remoteRenderSkipSettings }); remoteRenderSkipSettings = false;
+        renderSoon({ remote: remoteRenderSkipSettings }); remoteRenderSkipSettings = false;
         if (currentOnePassStudentId !== null && document.getElementById('onepass-modal').style.display === 'flex') renderOnePassModalContent();
       });
     }
@@ -1712,6 +1712,11 @@
 
     let settingsDirty = false; // 설정 탭에서 고쳤지만 [설정 저장]을 아직 안 누른 상태
     function renderAll(opts) {
+      cancelSoftRender();
+      renderJobs(opts).forEach(runRender);
+    }
+    function runRender(fn) { try { fn(); } catch (e) { console.error('화면 그리기 오류 (' + fn.name + '):', e); } }
+    function renderJobs(opts) {
       const remote = opts && opts.remote;
       const list = [renderOnePassTab, renderSpeechTab, renderRoleAssignTab, renderRoleCheckTab, renderRoleRecommendTab, renderRoleHistoryTab,
        renderMissionTab, renderMissionManager, renderHomeworkTab,
@@ -1721,7 +1726,27 @@
       list.push(renderGuideTab);
       if (window.Summit) list.push(Summit.render);
       if (document.getElementById('tab-seat').classList.contains('active')) list.push(renderSeatNotice);
-      list.forEach(fn => { try { fn(); } catch (e) { console.error('화면 그리기 오류 (' + fn.name + '):', e); } });
+      return list;
+    }
+
+    // 끊기지 않게 다시 그리기: 지금 보이는 메뉴를 먼저 그리고, 안 보이는 메뉴는 틈틈이 하나씩 그림
+    //  (손가락이 화면에 닿아 있는 동안은 기다림 → 누르던 카드가 바뀌어 헛눌리는 일이 없음)
+    let softJobs = [], softTimer = null, fingerDown = false;
+    ['pointerdown', 'pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { fingerDown = n === 'pointerdown'; }, true));
+    function cancelSoftRender() { clearTimeout(softTimer); softTimer = null; softJobs = []; }
+    function finishSoftRender() { const jobs = softJobs; cancelSoftRender(); jobs.forEach(runRender); }
+    function renderSoon(opts) {
+      const old = softJobs, open = document.querySelector('.tab-content.active'), now = { onepass: renderOnePassTab, speech: renderSpeechTab, missions: renderMissionTab, homework: renderHomeworkTab, redcard: renderRedCardTab, angel: renderAngelTab, stats: renderStatsTab, coupon: renderCouponTab, guide: renderGuideTab }[open ? open.id.slice(4) : ''];
+      const jobs = renderJobs(opts); old.forEach(fn => { if (!jobs.includes(fn)) jobs.push(fn); });
+      cancelSoftRender(); softJobs = now ? [now].concat(jobs.filter(fn => fn !== now)) : jobs;
+      softTimer = setTimeout(softStep, 0);
+    }
+    function softStep() {
+      softTimer = null; if (!softJobs.length) return;
+      if (fingerDown) { softTimer = setTimeout(softStep, 60); return; }
+      if (isUserBusy()) { cancelSoftRender(); renderPending = true; return; } // 글자를 적는 중이면 끝난 뒤 한꺼번에
+      runRender(softJobs.shift());
+      if (softJobs.length) softTimer = setTimeout(softStep, 16);
     }
 
     // 오늘 화면에서 고친 아침활동은 그날만 쓰고, 설정의 요일별 아침활동은 건드리지 않음 (activeMenus.morningToday = {date, text})
@@ -1881,6 +1906,7 @@
     function closePwdModal() { document.getElementById('pwd-modal').style.display = 'none'; pendingAdminTab = ''; }
 
     function switchTab(tabName) {
+      finishSoftRender();
       armedDrag = null;
       const leavingSettings = document.getElementById('tab-settings').classList.contains('active') && tabName !== 'settings';
       if (leavingSettings && settingsDirty) {
@@ -2396,10 +2422,18 @@
     // '완료 및 닫기' / X / 바깥 누르기: 창을 닫으면서 저장을 마무리
     function closeOnePassModal() {
       const st = students.find(s => s.id === currentOnePassStudentId);
-      document.getElementById('onepass-modal').style.display = 'none'; currentOnePassStudentId = null; renderAll();
-      if (!serverDataReady) return;
-      flushSaves().then(ok => { if (ok) showToast('✅ ' + (st ? st.name + ' ' : '') + '저장 완료!'); else showToast('⚠️ 인터넷 문제로 아직 저장 못 함 · 자동으로 다시 시도합니다', 'warn'); });
+      // 창부터 바로 닫고, 화면이 바뀐 다음에 다시 그리기와 저장을 함
+      document.getElementById('onepass-modal').style.display = 'none'; currentOnePassStudentId = null; onePassClosedAt = performance.now();
+      const later = () => {
+        renderSoon();
+        if (!serverDataReady) return;
+        flushSaves().then(ok => { if (ok) showToast('✅ ' + (st ? st.name + ' ' : '') + '저장 완료!'); else showToast('⚠️ 인터넷 문제로 아직 저장 못 함 · 자동으로 다시 시도합니다', 'warn'); });
+      };
+      if (document.hidden) later(); else requestAnimationFrame(() => setTimeout(later, 0));
     }
+    // 닫은 직후 0.6초 안에 또 눌린 것은 무시: 연달아 눌러도 뒤에 있는 다른 친구 카드가 열리지 않음
+    let onePassClosedAt = -1e9;
+    document.addEventListener('click', e => { if (e.isTrusted && currentOnePassStudentId === null && e.target.closest && e.target.closest('#onepass-student-grid') && e.timeStamp - onePassClosedAt < 600) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
 
 
